@@ -1,0 +1,28 @@
+[project]
+name = "harmonyrl-export"
+version = "0.1.0"
+description = "Export HarmonyRL models to the ONNX graphs of HarmonyRL.cpp"
+authors = [{ name = "CloudHolic", email = "cloudholic@pm.me" }]
+requires-python = ">=3.12"
+dependencies = [
+	"harmonyrl==1.0.0",
+	"onnx>=1.23.2",
+	"onnxscript>=0.7.2",
+	"typer>=0.29.2",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.17.6", "ty>=0.0.109"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.format]
+indent-style = "tab"
+quote-style = "double"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "A", "B", "C4", "N", "PIE", "RET", "RUF", "SIM", "UP"]
