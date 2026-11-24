@@ -7,21 +7,22 @@ namespace harmonyrl {
 
 /// What kind of failure an `Error` reports.
 enum class ErrorCode {
-  /// An argument breaks a documented requirement.
-  invalid_argument,
-  /// A model directory lacks a file or holds one this library cannot read.
-  model_file,
-  /// ONNX Runtime failed while running a model.
-  inference,
+	/// An argument breaks a documented requirement.
+	invalid_argument,
+	/// A model directory lacks a file or holds one this library cannot read.
+	model_file,
+	/// ONNX Runtime failed while running a model.
+	inference,
 };
 
 /// A failure returned by the library.
 struct Error {
-  ErrorCode code;
-  std::string message;
+	ErrorCode code;
+	std::string message;
 };
 
 ///  A value, or the error that kept it from being computed.
-template <class T> using Result = std::expected<T, Error>;
+template <class T>
+using Result = std::expected<T, Error>;
 
 } // namespace harmonyrl
