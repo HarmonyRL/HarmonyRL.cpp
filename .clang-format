@@ -9,6 +9,6 @@ AlignAfterOpenBracket: BlockIndent
 AlignOperands: DontAlign
 AllowShortFunctionsOnASingleLine: Inline
 BreakBeforeBinaryOperators: NonAssignment
-FixNamespaceComments: false
+FixNamespaceComments: true
 PointerAlignment: Left
 BreakTemplateDeclarations: Yes

@@ -20,7 +20,7 @@ enum class Alteration {
 	flat9,
 };
 
-/// A chord with attribute, relative to the local key.
+/// A chord with all its attributes, relative to the local key.
 struct RawChord {
 	/// Scale degree 1-7, or the degree an applied chord targets.
 	int root;

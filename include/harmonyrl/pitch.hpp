@@ -15,7 +15,7 @@ struct ChordPitchClasses {
 	bool operator==(const ChordPitchClasses&) const = default;
 };
 
-/// Pitch classes of `chord` in `key`, stacked in 3rds as Hooktheory builds chords.
+/// Pitch classes of `chord` in `key`, stacked in 3rds on its scale.
 ChordPitchClasses chord_pitch_classes(const RawChord& chord, const Key& key);
 
 } // namespace harmonyrl

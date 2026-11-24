@@ -21,7 +21,7 @@ struct Error {
 	std::string message;
 };
 
-///  A value, or the error that kept it from being computed.
+/// A value, or the error that kept it from being computed.
 template <class T>
 using Result = std::expected<T, Error>;
 
