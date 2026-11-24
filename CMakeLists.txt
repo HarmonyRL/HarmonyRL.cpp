@@ -5,7 +5,13 @@ include(FetchContent)
 include(cmake/onnxruntime.cmake)
 
 add_library(harmonyrl
+	src/fraction.cpp
+	src/key.cpp
+	src/melody.cpp
+	src/meter.cpp
 	src/onnx.cpp
+	src/pitch.cpp
+	src/validate.cpp
 )
 add_library(harmonyrl::harmonyrl ALIAS harmonyrl)
 
