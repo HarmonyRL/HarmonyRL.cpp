@@ -13,6 +13,7 @@ FetchContent_MakeAvailable(nlohmann_json)
 include(cmake/onnxruntime.cmake)
 
 add_library(harmonyrl
+	src/config.cpp
 	src/features.cpp
 	src/fraction.cpp
 	src/key.cpp
@@ -20,6 +21,8 @@ add_library(harmonyrl
 	src/meter.cpp
 	src/onnx.cpp
 	src/pitch.cpp
+	src/policy.cpp
+	src/random.cpp
 	src/validate.cpp
 	src/vocab.cpp
 )
