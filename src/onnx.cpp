@@ -22,7 +22,7 @@ Result<Graph> Graph::open(const std::filesystem::path& path) {
 		Ort::SessionOptions options;
 		options.SetIntraOpNumThreads(1);
 
-		return Graph{Ort::Session{environment(), path.c_str(), Ort::SessionOptions{}}};
+		return Graph{Ort::Session{environment(), path.c_str(), options}};
 	} catch (const Ort::Exception& error) {
 		return std::unexpected(
 			Error{ErrorCode::model_file, std::format("cannot load {}: {}", path.string(), error.what())}
