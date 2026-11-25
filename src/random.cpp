@@ -8,6 +8,18 @@
 
 namespace harmonyrl::detail {
 
+namespace {
+
+/// The output function of SplitMix64, which takes nearby inputs to unrelated outputs.
+std::uint64_t splitmix64(std::uint64_t value) {
+	value += 0x9e3779b97f4a7c15;
+	value = (value ^ (value >> 30)) * 0xbf58476d1ce4e5b9;
+	value = (value ^ (value >> 27)) * 0x94d049bb133111eb;
+	return value ^ (value >> 31);
+}
+
+} // namespace
+
 int argmax(std::span<const float> logits) {
 	assert(!logits.empty());
 	return static_cast<int>(std::distance(logits.begin(), std::ranges::max_element(logits)));
@@ -42,6 +54,10 @@ int sample(std::span<const float> logits, float temperature, std::mt19937_64& rn
 	}
 
 	return last;
+}
+
+std::uint64_t derive_seed(std::uint64_t seed, std::uint64_t index) {
+	return splitmix64(seed ^ splitmix64(index));
 }
 
 } // namespace harmonyrl::detail

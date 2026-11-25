@@ -146,4 +146,15 @@ Result<void> validate(const LeadSheet& sheet) {
 	return {};
 }
 
+Result<void> validate(const GenerationConfig& config) {
+	if (!(config.temperature > 0))
+		return invalid(std::format("temperature must be positive, got {}", config.temperature));
+	if (config.pool < 1)
+		return invalid(std::format("pool must be at least 1, got {}", config.pool));
+	if (config.max_duplicates < 1)
+		return invalid(std::format("max_duplicates must be at least 1, got {}", config.max_duplicates));
+
+	return {};
+}
+
 } // namespace harmonyrl::detail
