@@ -40,27 +40,27 @@ struct BarRange {
 /// Options of `HarmonyRL::harmonize`.
 struct HarmonizeOptions {
 	/// Chords to keep outside `bars`. Without them the whole melody is harmonized.
-	std::optional<std::vector<ChordEvent>> chords;
+	std::optional<std::vector<ChordEvent>> chords = {};
 	/// Bars to fill within `chords`, all of them if not given.
-	std::optional<BarRange> bars;
+	std::optional<BarRange> bars = {};
 	int candidates = 1;
-	std::optional<std::uint64_t> seed;
-	std::optional<float> temperature;
-	std::optional<int> pool;
-	std::optional<int> max_duplicates;
+	std::optional<std::uint64_t> seed = {};
+	std::optional<float> temperature = {};
+	std::optional<int> pool = {};
+	std::optional<int> max_duplicates = {};
 };
 
 /// Options of `HarmonyRL::harmonize_sheet`.
 struct SheetOptions {
 	/// Bars to fill, counted across the parts from 0, all of them if not given.
-	std::optional<BarRange> bars;
+	std::optional<BarRange> bars = {};
 	int candidates = 1;
-	std::optional<std::uint64_t> seed;
+	std::optional<std::uint64_t> seed = {};
 	/// Bars before and after each window of a long part that it reads as context.
 	int overlap = 4;
-	std::optional<float> temperature;
-	std::optional<int> pool;
-	std::optional<int> max_duplicates;
+	std::optional<float> temperature = {};
+	std::optional<int> pool = {};
+	std::optional<int> max_duplicates = {};
 };
 
 /// A chord policy with the settings it generates with by default.

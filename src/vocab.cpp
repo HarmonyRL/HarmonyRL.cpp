@@ -1,5 +1,4 @@
 #include "vocab.hpp"
-#include "harmonyrl/chord.hpp"
 
 #include <algorithm>
 #include <cassert>
@@ -8,6 +7,8 @@
 #include <utility>
 
 #include <nlohmann/json.hpp>
+
+#include "harmonyrl/key.hpp"
 
 namespace harmonyrl::detail {
 

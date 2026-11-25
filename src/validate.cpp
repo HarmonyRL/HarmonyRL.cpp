@@ -2,9 +2,12 @@
 
 #include <algorithm>
 #include <format>
+#include <functional>
 #include <initializer_list>
-#include <string>
 #include <utility>
+#include <vector>
+
+#include "harmonyrl/meter.hpp"
 
 namespace harmonyrl::detail {
 

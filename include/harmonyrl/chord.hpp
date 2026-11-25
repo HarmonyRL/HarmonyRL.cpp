@@ -29,12 +29,12 @@ struct RawChord {
 	int inversion = 0;
 	/// Function degree of an applied chord (5 for V/, 7 for vii°/), or 0.
 	int applied = 0;
-	std::optional<Mode> borrowed;
+	std::optional<Mode> borrowed = {};
 	/// Sorted, without repeats, like every list below.
-	std::vector<int> adds;
-	std::vector<int> omits;
-	std::vector<Alteration> alterations;
-	std::vector<int> suspensions;
+	std::vector<int> adds = {};
+	std::vector<int> omits = {};
+	std::vector<Alteration> alterations = {};
+	std::vector<int> suspensions = {};
 
 	bool operator==(const RawChord&) const = default;
 };

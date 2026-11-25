@@ -16,6 +16,7 @@ add_library(harmonyrl
 	src/config.cpp
 	src/features.cpp
 	src/fraction.cpp
+	src/harmonizer.cpp
 	src/key.cpp
 	src/melody.cpp
 	src/meter.cpp
@@ -23,6 +24,7 @@ add_library(harmonyrl
 	src/pitch.cpp
 	src/policy.cpp
 	src/random.cpp
+	src/sheet_ops.cpp
 	src/validate.cpp
 	src/vocab.cpp
 )

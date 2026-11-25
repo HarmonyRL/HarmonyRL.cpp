@@ -2,13 +2,14 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <format>
 #include <optional>
 
 #include <nlohmann/json.hpp>
 
+#include "harmonyrl/fraction.hpp"
 #include "validate.hpp"
-#include "vocab.hpp"
 
 namespace harmonyrl::detail {
 

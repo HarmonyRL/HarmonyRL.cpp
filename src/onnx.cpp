@@ -1,6 +1,7 @@
 #include "onnx.hpp"
 
 #include <cassert>
+#include <expected>
 #include <format>
 #include <utility>
 

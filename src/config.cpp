@@ -8,8 +8,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include "harmonyrl/harmonyrl.hpp"
-#include "harmonyrl/models.hpp"
 #include "validate.hpp"
 #include "vocab.hpp"
 

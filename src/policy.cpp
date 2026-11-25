@@ -1,16 +1,15 @@
-#include "harmonyrl/chord.hpp"
 #include "harmonyrl/models.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <expected>
 #include <format>
 #include <initializer_list>
 #include <limits>
-#include <memory>
 #include <optional>
-#include <random>
 #include <utility>
 
 #include <onnxruntime_cxx_api.h>
