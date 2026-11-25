@@ -1,11 +1,16 @@
 #pragma once
 
+#include <string>
+
 #include "harmonyrl/chord.hpp"
 #include "harmonyrl/error.hpp"
 #include "harmonyrl/melody.hpp"
 #include "harmonyrl/sheet.hpp"
 
 namespace harmonyrl::detail {
+
+/// An `invalid_argument` error with `message`.
+std::unexpected<Error> invalid(std::string message);
 
 /// Checks the rules the Python types check when they are created.
 Result<void> validate(const RawChord& chord);

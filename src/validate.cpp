@@ -8,11 +8,11 @@
 
 namespace harmonyrl::detail {
 
-namespace {
-
 std::unexpected<Error> invalid(std::string message) {
 	return std::unexpected(Error{ErrorCode::invalid_argument, std::move(message)});
 }
+
+namespace {
 
 template <class T>
 bool sorted_without_repeats(const std::vector<T>& values) {
