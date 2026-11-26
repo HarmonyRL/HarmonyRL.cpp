@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include "harmonyrl/fraction.hpp"
+#include "pitch_class.hpp"
 #include "validate.hpp"
 
 namespace harmonyrl::detail {
@@ -61,7 +62,7 @@ MelodyFeatures melody_features(const Melody& melody) {
 		for (auto frame = note.onset.floor(); frame < note.offset().ceil(); frame++) {
 			const auto overlap = std::min(note.offset(), Fraction{frame + 1}) - std::max(note.onset, Fraction{frame});
 			const auto amount = static_cast<float>(overlap.to_double());
-			const auto pitch_class = (note.pitch - melody.key_at(frame).tonic + 12) % 12;
+			const auto pitch_class = detail::pitch_class(note.pitch - melody.key_at(frame).tonic);
 			features.pitch_classes[frame * 12 + pitch_class] += amount;
 
 			if (amount > longest[frame]) {

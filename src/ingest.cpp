@@ -8,6 +8,7 @@
 #include <format>
 #include <utility>
 
+#include "pitch_class.hpp"
 #include "validate.hpp"
 
 namespace harmonyrl {
@@ -16,16 +17,12 @@ namespace {
 
 constexpr std::int64_t SNAP_STEPS = 48;
 
-int pitch_class(int value) {
-	return (value % 12 + 12) % 12;
-}
-
 int scale_score(const std::array<int, 12>& counts, int tonic, Mode mode) {
 	const auto steps = scale(mode);
 	auto score = 0;
 
 	for (auto pc = 0; pc < 12; pc++)
-		if (std::ranges::contains(steps, pitch_class(pc - tonic)))
+		if (std::ranges::contains(steps, detail::pitch_class(pc - tonic)))
 			score += counts[pc];
 
 	return score;
@@ -106,11 +103,11 @@ Key estimate_key(std::span<const Note> notes, std::optional<int> signature_tonic
 
 	std::array<int, 12> counts{};
 	for (const auto& note : notes)
-		counts[pitch_class(note.pitch)]++;
+		counts[detail::pitch_class(note.pitch)]++;
 
 	std::vector<Key> candidates;
 	if (signature_tonic)
-		candidates = {{*signature_tonic, Mode::major}, {pitch_class(*signature_tonic + 9), Mode::minor}};
+		candidates = {{*signature_tonic, Mode::major}, {detail::pitch_class(*signature_tonic + 9), Mode::minor}};
 	else
 		for (auto tonic = 0; tonic < 12; tonic++)
 			candidates.insert(candidates.end(), {{tonic, Mode::major}, {tonic, Mode::minor}});

@@ -41,7 +41,8 @@ bool within_limits(std::span<const int> notes) {
 	return true;
 }
 
-std::vector<int> voice(int bass, const std::vector<int>& uppers) {
+/// The sum of the upper notes and the notes of the lowest voicing of `uppers` above `bass`.
+std::pair<int, std::vector<int>> voice(int bass, const std::vector<int>& uppers) {
 	std::vector<int> notes;
 	notes.reserve(uppers.size() + 1);
 	notes.push_back(bass);
@@ -69,7 +70,7 @@ std::vector<int> voice(int bass, const std::vector<int>& uppers) {
 
 	place(0);
 	assert(best);
-	return best->second;
+	return *best;
 }
 
 std::vector<int> voice_chord(const ChordPitchClasses& chord) {
@@ -80,16 +81,13 @@ std::vector<int> voice_chord(const ChordPitchClasses& chord) {
 			uppers.push_back(pc);
 
 	if (chord.bass > 4)
-		return voice(chord.bass + 24, uppers);
+		return voice(chord.bass + 24, uppers).second;
 
 	// A bass of C to E sits an octave up unless the lower one lets the upper voices sit lower.
 	auto high = voice(chord.bass + 36, uppers);
 	auto low = voice(chord.bass + 24, uppers);
-	const auto uppers_sum = [](const std::vector<int>& notes) {
-		return std::accumulate(notes.begin() + 1, notes.end(), 0);
-	};
 
-	return uppers_sum(low) < uppers_sum(high) ? low : high;
+	return low.first < high.first ? low.second : high.second;
 }
 
 } // namespace

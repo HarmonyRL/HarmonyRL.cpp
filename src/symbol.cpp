@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "harmonyrl/pitch.hpp"
+#include "pitch_class.hpp"
 
 namespace harmonyrl {
 
@@ -24,14 +25,15 @@ constexpr Names NEUTRAL_NAMES{"C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "
 /// Sharps, or flats when negative, in the signature of each major key by tonic.
 constexpr std::array<int, 12> MAJOR_SHARPS{0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5};
 
-/// Name of a tone added above the root, by semitones.
+/// Name of a tone added above the root of a chord without a 7th, by semitones.
 constexpr Names ADD_NAMES{
-	"", "addb9", "add9", "add#9", "add3", "add11", "add#11", "add5", "addb13", "", "add7", "add#7",
+	"", "addb9", "add9", "add#9", "add3", "add11", "add#11", "add5", "addb13", "add6", "add7", "add#7",
 };
 
-int pitch_class(int semitone) {
-	return (semitone % 12 + 12) % 12;
-}
+/// The same above a 7th, altered tensions bare as in `G7b9`; natural ones keep `add` so digits never run together.
+constexpr Names TENSION_NAMES{
+	"", "b9", "add9", "#9", "add3", "add11", "#11", "add5", "b13", "add13", "add7", "add#7",
+};
 
 std::bitset<12> steps(std::initializer_list<int> semitones) {
 	std::bitset<12> result;
@@ -65,7 +67,7 @@ int relative_major_offset(Mode mode) {
 }
 
 int key_sharps(const Key& key) {
-	return MAJOR_SHARPS[pitch_class(key.tonic - relative_major_offset(key.mode))];
+	return MAJOR_SHARPS[detail::pitch_class(key.tonic - relative_major_offset(key.mode))];
 }
 
 /// Name of each pitch class, spelled from the scale of `key` and then by the direction of its signature.
@@ -79,9 +81,9 @@ std::array<std::string, 12> pitch_names(const Key& key) {
 
 	auto letter = LETTERS.find(fallback[key.tonic][0]);
 	for (const auto offset : scale(key.mode)) {
-		const auto target = pitch_class(key.tonic + offset);
+		const auto target = detail::pitch_class(key.tonic + offset);
 
-		auto diff = pitch_class(target - LETTER_PITCH_CLASSES[letter]);
+		auto diff = detail::pitch_class(target - LETTER_PITCH_CLASSES[letter]);
 		if (diff > 6)
 			diff -= 12;
 		if (diff >= -1 && diff <= 1)
@@ -99,7 +101,7 @@ Key spelling_key(const RawChord& chord, const Key& key) {
 	if (chord.applied == 0)
 		return base;
 
-	return {pitch_class(key.tonic + scale(base.mode)[chord.root - 1]), Mode::major};
+	return {detail::pitch_class(key.tonic + scale(base.mode)[chord.root - 1]), Mode::major};
 }
 
 int root_pitch_class(const RawChord& chord, const Key& key) {
@@ -107,7 +109,7 @@ int root_pitch_class(const RawChord& chord, const Key& key) {
 	if (chord.applied != 0)
 		offset += scale(Mode::major)[chord.applied - 1];
 
-	return pitch_class(key.tonic + offset);
+	return detail::pitch_class(key.tonic + offset);
 }
 
 /// A 9th, 11th or 13th kind when the tones left above a 7th chord stack in 3rds, with the tones it covers.
@@ -170,10 +172,10 @@ std::string suffix(const std::bitset<12>& intervals) {
 		if (sharp_fifth && major_third) {
 			used.set(8);
 			if (major_seventh) {
-				kind = "augmaj7";
+				kind = "maj7#5";
 				used.set(11);
 			} else if (minor_seventh) {
-				kind = "aug7";
+				kind = "7#5";
 				used.set(10);
 			} else
 				kind = "aug";
@@ -223,7 +225,7 @@ std::string suffix(const std::bitset<12>& intervals) {
 
 	for (auto step = 0; step < 12; step++)
 		if (intervals[step] && !used[step])
-			result += step == 9 ? (has_seventh ? "add13" : "add6") : ADD_NAMES[step];
+			result += (has_seventh ? TENSION_NAMES : ADD_NAMES)[step];
 
 	return result;
 }
@@ -238,7 +240,7 @@ std::string chord_name(const RawChord& chord, const Key& key) {
 	std::bitset<12> intervals;
 	for (auto pc = 0; pc < 12; pc++)
 		if (pitch_classes[pc])
-			intervals.set(pitch_class(pc - root));
+			intervals.set(detail::pitch_class(pc - root));
 
 	auto name = names[root] + suffix(intervals);
 	if (bass != root)

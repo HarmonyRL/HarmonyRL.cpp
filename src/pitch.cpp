@@ -7,6 +7,8 @@
 #include <utility>
 #include <vector>
 
+#include "pitch_class.hpp"
+
 namespace harmonyrl {
 
 namespace {
@@ -15,10 +17,6 @@ constexpr std::array<int, 7> STACK{1, 3, 5, 7, 9, 11, 13};
 
 int semitones(const std::array<int, 7>& steps, int index) {
 	return steps[index % 7] + 12 * (index / 7);
-}
-
-int pitch_class(int semitone) {
-	return (semitone % 12 + 12) % 12;
 }
 
 int altered_degree(Alteration alteration) {
@@ -84,10 +82,10 @@ ChordPitchClasses chord_pitch_classes(const RawChord& chord, const Key& key) {
 	for (const auto degree : chord.omits)
 		tones[degree].reset();
 
-	ChordPitchClasses result{pitch_class(key.tonic + root + bass), {}};
+	ChordPitchClasses result{detail::pitch_class(key.tonic + root + bass), {}};
 	for (const auto& tone : tones)
 		if (tone)
-			result.pitch_classes.set(pitch_class(key.tonic + root + *tone));
+			result.pitch_classes.set(detail::pitch_class(key.tonic + root + *tone));
 
 	return result;
 }
