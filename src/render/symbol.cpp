@@ -7,7 +7,7 @@
 #include <utility>
 
 #include "harmonyrl/pitch.hpp"
-#include "pitch_class.hpp"
+#include "schema/pitch_class.hpp"
 
 namespace harmonyrl {
 

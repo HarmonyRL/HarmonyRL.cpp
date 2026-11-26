@@ -1,4 +1,4 @@
-#include "vocab.hpp"
+#include "schema/vocab.hpp"
 
 #include <algorithm>
 #include <cassert>

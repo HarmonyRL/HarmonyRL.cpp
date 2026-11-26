@@ -8,8 +8,8 @@
 #include <format>
 #include <utility>
 
-#include "pitch_class.hpp"
-#include "validate.hpp"
+#include "schema/pitch_class.hpp"
+#include "schema/validate.hpp"
 
 namespace harmonyrl {
 

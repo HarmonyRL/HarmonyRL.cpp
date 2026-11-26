@@ -1,4 +1,4 @@
-#include "config.hpp"
+#include "models/config.hpp"
 
 #include <expected>
 #include <format>
@@ -8,8 +8,8 @@
 
 #include <nlohmann/json.hpp>
 
-#include "validate.hpp"
-#include "vocab.hpp"
+#include "schema/validate.hpp"
+#include "schema/vocab.hpp"
 
 namespace harmonyrl::detail {
 

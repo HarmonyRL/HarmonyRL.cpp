@@ -5,7 +5,7 @@
 #include <format>
 
 #include "harmonyrl/fraction.hpp"
-#include "validate.hpp"
+#include "schema/validate.hpp"
 
 namespace harmonyrl::detail {
 

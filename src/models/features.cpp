@@ -1,4 +1,4 @@
-#include "features.hpp"
+#include "models/features.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -9,8 +9,8 @@
 #include <nlohmann/json.hpp>
 
 #include "harmonyrl/fraction.hpp"
-#include "pitch_class.hpp"
-#include "validate.hpp"
+#include "schema/pitch_class.hpp"
+#include "schema/validate.hpp"
 
 namespace harmonyrl::detail {
 

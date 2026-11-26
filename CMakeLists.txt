@@ -13,23 +13,23 @@ FetchContent_MakeAvailable(nlohmann_json)
 include(cmake/onnxruntime.cmake)
 
 add_library(harmonyrl
-	src/config.cpp
-	src/features.cpp
-	src/fraction.cpp
 	src/harmonizer.cpp
-	src/ingest.cpp
-	src/key.cpp
-	src/melody.cpp
-	src/meter.cpp
-	src/onnx.cpp
-	src/pitch.cpp
-	src/policy.cpp
-	src/random.cpp
+	src/ingest/common.cpp
+	src/models/config.cpp
+	src/models/features.cpp
+	src/models/onnx.cpp
+	src/models/policy.cpp
+	src/models/random.cpp
+	src/render/symbol.cpp
+	src/render/voicing.cpp
+	src/schema/fraction.cpp
+	src/schema/key.cpp
+	src/schema/melody.cpp
+	src/schema/meter.cpp
+	src/schema/pitch.cpp
+	src/schema/validate.cpp
+	src/schema/vocab.cpp
 	src/sheet_ops.cpp
-	src/symbol.cpp
-	src/validate.cpp
-	src/vocab.cpp
-	src/voicing.cpp
 )
 add_library(harmonyrl::harmonyrl ALIAS harmonyrl)
 

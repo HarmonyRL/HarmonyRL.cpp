@@ -10,7 +10,7 @@
 #include <utility>
 
 #include "harmonyrl/pitch.hpp"
-#include "validate.hpp"
+#include "schema/validate.hpp"
 
 namespace harmonyrl {
 

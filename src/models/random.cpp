@@ -1,4 +1,4 @@
-#include "random.hpp"
+#include "models/random.hpp"
 
 #include <algorithm>
 #include <cassert>

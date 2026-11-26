@@ -14,12 +14,12 @@
 
 #include <onnxruntime_cxx_api.h>
 
-#include "config.hpp"
-#include "features.hpp"
-#include "onnx.hpp"
-#include "random.hpp"
-#include "validate.hpp"
-#include "vocab.hpp"
+#include "models/config.hpp"
+#include "models/features.hpp"
+#include "models/onnx.hpp"
+#include "models/random.hpp"
+#include "schema/validate.hpp"
+#include "schema/vocab.hpp"
 
 namespace harmonyrl::models {
 

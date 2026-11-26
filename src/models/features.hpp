@@ -8,7 +8,7 @@
 #include "harmonyrl/chord.hpp"
 #include "harmonyrl/error.hpp"
 #include "harmonyrl/melody.hpp"
-#include "vocab.hpp"
+#include "schema/vocab.hpp"
 
 namespace harmonyrl::detail {
 

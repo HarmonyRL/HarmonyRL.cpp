@@ -11,11 +11,11 @@
 #include <span>
 #include <utility>
 
-#include "config.hpp"
-#include "features.hpp"
-#include "random.hpp"
+#include "models/config.hpp"
+#include "models/features.hpp"
+#include "models/random.hpp"
+#include "schema/validate.hpp"
 #include "sheet_ops.hpp"
-#include "validate.hpp"
 
 namespace harmonyrl {
 
