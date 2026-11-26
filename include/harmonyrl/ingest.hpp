@@ -12,7 +12,7 @@
 
 namespace harmonyrl {
 
-/// `values` 8th notes rounded to the nearest 1/48, so triplets and quintuplets stay exact.
+/// `value` 8th notes rounded to the nearest 1/48, so triplets and quintuplets stay exact.
 Fraction snap(Fraction value);
 
 /// The x/4 or x/8 meter with the bar length of a written time signature, such as 4/4 for 2/2.

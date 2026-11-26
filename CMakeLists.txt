@@ -26,8 +26,10 @@ add_library(harmonyrl
 	src/policy.cpp
 	src/random.cpp
 	src/sheet_ops.cpp
+	src/symbol.cpp
 	src/validate.cpp
 	src/vocab.cpp
+	src/voicing.cpp
 )
 add_library(harmonyrl::harmonyrl ALIAS harmonyrl)
 
