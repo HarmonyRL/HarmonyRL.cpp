@@ -17,6 +17,7 @@ add_library(harmonyrl
 	src/features.cpp
 	src/fraction.cpp
 	src/harmonizer.cpp
+	src/ingest.cpp
 	src/key.cpp
 	src/melody.cpp
 	src/meter.cpp

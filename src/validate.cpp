@@ -7,8 +7,6 @@
 #include <utility>
 #include <vector>
 
-#include "harmonyrl/meter.hpp"
-
 namespace harmonyrl::detail {
 
 std::unexpected<Error> invalid(std::string message) {
@@ -26,14 +24,6 @@ bool drawn_from(const std::vector<int>& values, std::initializer_list<int> allow
 	return std::ranges::all_of(values, [&](int value) { return std::ranges::contains(allowed, value); });
 }
 
-Result<void> validate(const Meter& meter) {
-	if (meter.beats_per_bar < 1)
-		return invalid(std::format("beats_per_bar must be positive, got {}", meter.beats_per_bar));
-	if (meter.beat_unit != 4 && meter.beat_unit != 8)
-		return invalid(std::format("beat_unit must be 4 or 8, got {}", meter.beat_unit));
-	return {};
-}
-
 Result<void> validate(const Note& note) {
 	if (note.onset < 0)
 		return invalid("onset must be non-negative");
@@ -45,6 +35,14 @@ Result<void> validate(const Note& note) {
 }
 
 } // namespace
+
+Result<void> validate(const Meter& meter) {
+	if (meter.beats_per_bar < 1)
+		return invalid(std::format("beats_per_bar must be positive, got {}", meter.beats_per_bar));
+	if (meter.beat_unit != 4 && meter.beat_unit != 8)
+		return invalid(std::format("beat_unit must be 4 or 8, got {}", meter.beat_unit));
+	return {};
+}
 
 Result<void> validate(const RawChord& chord) {
 	if (chord.root < 1 || chord.root > 7)

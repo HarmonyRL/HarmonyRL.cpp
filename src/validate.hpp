@@ -7,6 +7,7 @@
 #include "harmonyrl/error.hpp"
 #include "harmonyrl/harmonyrl.hpp"
 #include "harmonyrl/melody.hpp"
+#include "harmonyrl/meter.hpp"
 #include "harmonyrl/sheet.hpp"
 
 namespace harmonyrl::detail {
@@ -15,6 +16,7 @@ namespace harmonyrl::detail {
 std::unexpected<Error> invalid(std::string message);
 
 /// Checks the rules the Python types check when they are created.
+Result<void> validate(const Meter& meter);
 Result<void> validate(const RawChord& chord);
 Result<void> validate(const ChordEvent& event);
 Result<void> validate(const Melody& melody);
