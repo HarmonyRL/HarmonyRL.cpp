@@ -22,6 +22,8 @@ add_library(harmonyrl
 	src/models/onnx.cpp
 	src/models/policy.cpp
 	src/models/random.cpp
+	src/render/midi.cpp
+	src/render/sheet.cpp
 	src/render/symbol.cpp
 	src/render/voicing.cpp
 	src/schema/fraction.cpp

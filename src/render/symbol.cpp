@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "harmonyrl/pitch.hpp"
+#include "render/symbol.hpp"
 #include "schema/pitch_class.hpp"
 
 namespace harmonyrl {
@@ -66,13 +67,9 @@ int relative_major_offset(Mode mode) {
 	std::unreachable();
 }
 
-int key_sharps(const Key& key) {
-	return MAJOR_SHARPS[detail::pitch_class(key.tonic - relative_major_offset(key.mode))];
-}
-
 /// Name of each pitch class, spelled from the scale of `key` and then by the direction of its signature.
 std::array<std::string, 12> pitch_names(const Key& key) {
-	const auto sharps = key_sharps(key);
+	const auto sharps = detail::key_sharps(key);
 	const auto& fallback = sharps > 0 ? SHARP_NAMES : sharps < 0 ? FLAT_NAMES : NEUTRAL_NAMES;
 
 	std::array<std::string, 12> names;
@@ -231,6 +228,10 @@ std::string suffix(const std::bitset<12>& intervals) {
 }
 
 } // namespace
+
+int detail::key_sharps(const Key& key) {
+	return MAJOR_SHARPS[detail::pitch_class(key.tonic - relative_major_offset(key.mode))];
+}
 
 std::string chord_name(const RawChord& chord, const Key& key) {
 	const auto [bass, pitch_classes] = chord_pitch_classes(chord, key);

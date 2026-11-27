@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <span>
 #include <string>
 #include <vector>
@@ -9,6 +10,7 @@
 #include "harmonyrl/fraction.hpp"
 #include "harmonyrl/key.hpp"
 #include "harmonyrl/melody.hpp"
+#include "harmonyrl/sheet.hpp"
 
 namespace harmonyrl {
 
@@ -31,5 +33,8 @@ Result<std::vector<VoicedNote>> chord_notes(const Melody& melody, std::span<cons
 
 /// Lead-sheet name of a valid `chord` in `key`.
 std::string chord_name(const RawChord& chord, const Key& key);
+
+/// Writes `sheet` as its suffix says: `.mid` or `.midi`, with a marker naming each chord.
+Result<void> write_lead_sheet(const LeadSheet& sheet, const std::filesystem::path& path);
 
 } // namespace harmonyrl

@@ -1,6 +1,7 @@
 #include "smf.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <expected>
 #include <format>
@@ -15,6 +16,9 @@ namespace {
 
 constexpr std::uint8_t SYSEX = 0xF0;
 constexpr std::uint8_t SYSEX_CONTINUATION = 0xF7;
+constexpr std::uint8_t END_OF_TRACK = 0x2F;
+/// Largest value a variable-length quantity holds.
+constexpr std::uint32_t MAX_VARIABLE = 0x0FFFFFFF;
 
 /// Big-endian reads that return 0 once a read passes the end, and remember that it did.
 class Reader {
@@ -122,6 +126,45 @@ Result<std::vector<Event>> parse_track(std::span<const std::uint8_t> body, std::
 	return events;
 }
 
+void put_number(std::vector<std::uint8_t>& out, std::uint32_t value, int width) {
+	for (auto shift = 8 * (width - 1); shift >= 0; shift -= 8)
+		out.push_back(static_cast<std::uint8_t>(value >> shift));
+}
+
+void put_variable(std::vector<std::uint8_t>& out, std::uint32_t value) {
+	assert(value <= MAX_VARIABLE);
+
+	auto shift = 21;
+	while (shift > 0 && value >> shift == 0)
+		shift -= 7;
+
+	for (; shift > 0; shift -= 7)
+		out.push_back(static_cast<std::uint8_t>(0x80 | (value >> shift & 0x7F)));
+	out.push_back(static_cast<std::uint8_t>(value & 0x7F));
+}
+
+std::vector<std::uint8_t> serialize_track(const std::vector<Event>& track) {
+	std::vector<std::uint8_t> out;
+	std::int64_t tick = 0;
+
+	for (const auto& event : track) {
+		assert(event.tick >= tick);
+
+		put_variable(out, static_cast<std::uint32_t>(event.tick - tick));
+		tick = event.tick;
+
+		out.push_back(event.status);
+		if (event.status == META) {
+			out.push_back(event.meta_type);
+			put_variable(out, static_cast<std::uint32_t>(event.data.size()));
+		}
+		out.insert(out.end(), event.data.begin(), event.data.end());
+	}
+
+	out.insert(out.end(), {0, META, END_OF_TRACK, 0});
+	return out;
+}
+
 } // namespace
 
 Result<File> parse(std::span<const std::uint8_t> bytes) {
@@ -164,6 +207,28 @@ Result<File> parse(std::span<const std::uint8_t> bytes) {
 	}
 
 	return result;
+}
+
+std::vector<std::uint8_t> serialize(const File& file) {
+	std::vector<std::uint8_t> out;
+	const std::string_view header = "MThd";
+
+	out.insert(out.end(), header.begin(), header.end());
+	put_number(out, 6, 4);
+	put_number(out, 1, 2);
+	put_number(out, static_cast<std::uint32_t>(file.tracks.size()), 2);
+	put_number(out, static_cast<std::uint32_t>(file.division), 2);
+
+	for (const auto& track : file.tracks) {
+		const auto body = serialize_track(track);
+		const std::string_view id = "MTrk";
+
+		out.insert(out.end(), id.begin(), id.end());
+		put_number(out, static_cast<std::uint32_t>(body.size()), 4);
+		out.insert(out.end(), body.begin(), body.end());
+	}
+
+	return out;
 }
 
 } // namespace harmonyrl::detail::smf
