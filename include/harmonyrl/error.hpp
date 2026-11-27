@@ -13,6 +13,8 @@ enum class ErrorCode {
 	model_file,
 	/// ONNX Runtime failed while running a model.
 	inference,
+	/// A file cannot be read or written, or holds what this library cannot read.
+	file,
 };
 
 /// A failure returned by the library.

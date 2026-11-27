@@ -15,6 +15,8 @@ include(cmake/onnxruntime.cmake)
 add_library(harmonyrl
 	src/harmonizer.cpp
 	src/ingest/common.cpp
+	src/ingest/midi.cpp
+	src/ingest/sheet.cpp
 	src/models/config.cpp
 	src/models/features.cpp
 	src/models/onnx.cpp
@@ -30,6 +32,7 @@ add_library(harmonyrl
 	src/schema/validate.cpp
 	src/schema/vocab.cpp
 	src/sheet_ops.cpp
+	src/smf.cpp
 )
 add_library(harmonyrl::harmonyrl ALIAS harmonyrl)
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <optional>
 #include <span>
 #include <vector>
@@ -9,6 +10,7 @@
 #include "harmonyrl/key.hpp"
 #include "harmonyrl/melody.hpp"
 #include "harmonyrl/meter.hpp"
+#include "harmonyrl/sheet.hpp"
 
 namespace harmonyrl {
 
@@ -27,5 +29,22 @@ build_melody(std::vector<Note> notes, Meter meter, std::vector<KeySpan> keys, in
 
 /// The major or minor key whose scale holds most of `notes`, among the 2 that fit a key signature if given.
 Key estimate_key(std::span<const Note> notes, std::optional<int> signature_tonic = {});
+
+/// A lead sheet read from a file, with the major key its 1st key signature names, if it has one.
+struct SheetImport {
+	LeadSheet sheet;
+	std::optional<Key> declared_key = {};
+};
+
+/// Options for `read_lead_sheet`.
+struct ReadOptions {
+	/// Part of the file to read the melody from, counted from 0, or the most melody-like one.
+	std::optional<int> part = {};
+	/// Key of every part, or one estimated from the melody.
+	std::optional<Key> key = {};
+};
+
+/// The lead sheet in a file, read as its suffix says: `.mid` or `.midi`.
+Result<SheetImport> read_lead_sheet(const std::filesystem::path& path, const ReadOptions& options = {});
 
 } // namespace harmonyrl

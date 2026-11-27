@@ -15,6 +15,9 @@ namespace harmonyrl::detail {
 /// An `invalid_argument` error with `message`.
 std::unexpected<Error> invalid(std::string message);
 
+/// A `file` error with `message`.
+std::unexpected<Error> file_error(std::string message);
+
 /// Checks the rules the Python types check when they are created.
 Result<void> validate(const Meter& meter);
 Result<void> validate(const RawChord& chord);

@@ -13,6 +13,10 @@ std::unexpected<Error> invalid(std::string message) {
 	return std::unexpected(Error{ErrorCode::invalid_argument, std::move(message)});
 }
 
+std::unexpected<Error> file_error(std::string message) {
+	return std::unexpected(Error{ErrorCode::file, std::move(message)});
+}
+
 namespace {
 
 template <class T>
