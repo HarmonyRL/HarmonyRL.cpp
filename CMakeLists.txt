@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.28)
 project("HarmonyRL.cpp" VERSION 0.1.0 LANGUAGES CXX)
 
 include(FetchContent)
@@ -10,12 +10,22 @@ FetchContent_Declare(nlohmann_json
 )
 FetchContent_MakeAvailable(nlohmann_json)
 
+FetchContent_Declare(mx
+	URL https://github.com/webern/mx/archive/refs/tags/v0.7.4.tar.gz
+	URL_HASH SHA256=a2c4fc6856f87728d59a1e234b079f45ae304988871e6976f4695286606e25f3
+	EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(mx)
+
 include(cmake/onnxruntime.cmake)
 
 add_library(harmonyrl
 	src/harmonizer.cpp
 	src/ingest/common.cpp
 	src/ingest/midi.cpp
+	src/ingest/musicxml.cpp
+	src/ingest/musicxml/marks.cpp
+	src/ingest/musicxml/measures.cpp
 	src/ingest/sheet.cpp
 	src/models/config.cpp
 	src/models/features.cpp
@@ -39,12 +49,12 @@ add_library(harmonyrl
 add_library(harmonyrl::harmonyrl ALIAS harmonyrl)
 
 target_compile_features(harmonyrl PUBLIC cxx_std_23)
-set_target_properties(harmonyrl PROPERTIES CXX_EXTENSIONS OFF)
+set_target_properties(harmonyrl PROPERTIES CXX_EXTENSIONS OFF CXX_SCAN_FOR_MODULES OFF)
 target_include_directories(harmonyrl
 	PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
 	PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
-target_link_libraries(harmonyrl PRIVATE nlohmann_json::nlohmann_json onnxruntime::onnxruntime)
+target_link_libraries(harmonyrl PRIVATE mx nlohmann_json::nlohmann_json onnxruntime::onnxruntime)
 
 if(MSVC)
 	target_compile_options(harmonyrl PRIVATE /W4)

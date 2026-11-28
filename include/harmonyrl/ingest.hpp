@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 #include "harmonyrl/error.hpp"
@@ -34,6 +35,10 @@ Key estimate_key(std::span<const Note> notes, std::optional<int> signature_tonic
 struct SheetImport {
 	LeadSheet sheet;
 	std::optional<Key> declared_key = {};
+	/// Bars, counted from 0, whose chord symbol the vocabulary only approximates.
+	std::vector<int> approximated = {};
+	/// What the file holds that the lead sheet leaves out, such as repeats.
+	std::vector<std::string> warnings = {};
 };
 
 /// Options for `read_lead_sheet`.
@@ -44,7 +49,7 @@ struct ReadOptions {
 	std::optional<Key> key = {};
 };
 
-/// The lead sheet in a file, read as its suffix says: `.mid` or `.midi`.
+/// The lead sheet in a file, read as its suffix says: `.musicxml`, `.xml`, `.mid` or `.midi`.
 Result<SheetImport> read_lead_sheet(const std::filesystem::path& path, const ReadOptions& options = {});
 
 } // namespace harmonyrl

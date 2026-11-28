@@ -1,9 +1,9 @@
 #include "harmonyrl/ingest.hpp"
 
 #include <format>
-#include <string>
 
 #include "ingest/midi.hpp"
+#include "ingest/musicxml.hpp"
 #include "schema/validate.hpp"
 
 namespace harmonyrl {
@@ -16,6 +16,8 @@ Result<SheetImport> read_lead_sheet(const std::filesystem::path& path, const Rea
 		if (letter >= 'A' && letter <= 'Z')
 			letter += 'a' - 'A';
 
+	if (suffix == ".musicxml" || suffix == ".xml")
+		return detail::lead_sheet_from_musicxml(path, options);
 	if (suffix == ".mid" || suffix == ".midi")
 		return detail::lead_sheet_from_midi(path, options);
 
