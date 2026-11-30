@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <vector>
 
@@ -11,6 +12,9 @@
 #include "harmonyrl/melody.hpp"
 
 namespace harmonyrl::detail::musicxml {
+
+/// Pitch class of each step from C to B.
+inline constexpr std::array<int, 7> STEP_PITCH_CLASSES{0, 2, 4, 5, 7, 9, 11};
 
 /// A note, or the highest note of a chord, in ticks from the start of its measure.
 struct Sound {

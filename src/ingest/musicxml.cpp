@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <mx/api/ApiCommon.h>
+#include <mx/api/Diagnostics.h>
 #include <mx/api/MeasureData.h>
 #include <mx/api/MusicXml.h>
 #include <mx/api/PartData.h>
@@ -28,6 +29,7 @@
 #include "harmonyrl/melody.hpp"
 #include "harmonyrl/meter.hpp"
 #include "harmonyrl/sheet.hpp"
+#include "ingest/musicxml/harmony.hpp"
 #include "ingest/musicxml/marks.hpp"
 #include "ingest/musicxml/measures.hpp"
 #include "schema/validate.hpp"
@@ -130,13 +132,16 @@ Result<SheetImport> lead_sheet_from_musicxml(const std::filesystem::path& path, 
 	}
 
 	std::istringstream stream{std::move(text)};
-	auto document = api::MusicXml::fromStream(stream);
+	api::Diagnostics diagnostics;
+	auto document = api::MusicXml::fromStream(stream, diagnostics);
 	if (!document)
 		return file_error(std::format("cannot read the MusicXML file: {}", api::formatError(document.error())));
 
-	const auto read = api::getScore(document.value());
+	const auto read = api::getScore(document.value(), diagnostics);
 	if (!read)
 		return file_error(std::format("cannot read the MusicXML file: {}", api::formatError(read.error())));
+	if (auto checked = musicxml::check_chord_symbols(diagnostics); !checked)
+		return std::unexpected(std::move(checked).error());
 
 	const auto& score = read.value();
 	if (score.parts.empty())
@@ -163,8 +168,14 @@ Result<SheetImport> lead_sheet_from_musicxml(const std::filesystem::path& path, 
 
 	const auto written_end = pickup + starts.back();
 	const auto marks = musicxml::tempos(score, pickup);
+	const auto symbols = musicxml::chord_symbols(part, starts, pickup, score.ticksPerQuarter);
+	if (!symbols)
+		return std::unexpected(symbols.error());
 
 	std::vector<SheetPart> parts;
+	std::vector<int> approximated;
+	auto first_bar = 0;
+
 	for (std::size_t index = 0; index < part_list->size(); index++) {
 		const auto& [start, meter, section] = (*part_list)[index];
 		const auto bar = meter.bar_eighths();
@@ -193,15 +204,26 @@ Result<SheetImport> lead_sheet_from_musicxml(const std::filesystem::path& path, 
 		if (!melody)
 			return std::unexpected(std::move(melody).error());
 
+		auto chords = musicxml::part_chords(*symbols, start, end, key);
+		for (const auto at : chords.inexact)
+			approximated.push_back(first_bar + (at - start) / bar);
+		first_bar += (end - start) / bar;
+
 		melody->section = section;
-		parts.push_back({std::move(*melody), std::nullopt});
+		parts.push_back({std::move(*melody), std::move(chords.events)});
 	}
+
+	std::ranges::sort(approximated);
+	const auto repeated = std::ranges::unique(approximated);
+	approximated.erase(repeated.begin(), repeated.end());
 
 	std::vector<std::string> warnings;
 	if (has_repeats(score))
 		warnings.emplace_back(REPEAT_WARNING);
 
-	return SheetImport{LeadSheet{std::move(parts), title(score)}, declared, {}, std::move(warnings)};
+	return SheetImport{
+		LeadSheet{std::move(parts), title(score)}, declared, std::move(approximated), std::move(warnings)
+	};
 }
 
 } // namespace harmonyrl::detail

@@ -1,7 +1,6 @@
 #include "ingest/musicxml/measures.hpp"
 
 #include <algorithm>
-#include <array>
 #include <charconv>
 #include <cmath>
 #include <cstddef>
@@ -23,8 +22,6 @@ namespace harmonyrl::detail::musicxml {
 namespace {
 
 namespace api = mx::api;
-
-constexpr std::array<int, 7> STEP_PITCH_CLASSES{0, 2, 4, 5, 7, 9, 11};
 
 /// Bar length in 8th notes when no time signature has been read, as in music21.
 constexpr std::int64_t DEFAULT_BAR = 8;

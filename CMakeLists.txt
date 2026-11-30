@@ -21,9 +21,11 @@ include(cmake/onnxruntime.cmake)
 
 add_library(harmonyrl
 	src/harmonizer.cpp
+	src/ingest/chords.cpp
 	src/ingest/common.cpp
 	src/ingest/midi.cpp
 	src/ingest/musicxml.cpp
+	src/ingest/musicxml/harmony.cpp
 	src/ingest/musicxml/marks.cpp
 	src/ingest/musicxml/measures.cpp
 	src/ingest/sheet.cpp
