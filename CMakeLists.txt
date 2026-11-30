@@ -35,6 +35,9 @@ add_library(harmonyrl
 	src/models/policy.cpp
 	src/models/random.cpp
 	src/render/midi.cpp
+	src/render/score.cpp
+	src/render/score/harmony.cpp
+	src/render/score/notes.cpp
 	src/render/sheet.cpp
 	src/render/symbol.cpp
 	src/render/voicing.cpp

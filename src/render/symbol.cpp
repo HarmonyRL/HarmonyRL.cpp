@@ -1,13 +1,14 @@
-#include "harmonyrl/render.hpp"
+#include "render/symbol.hpp"
 
-#include <array>
-#include <bitset>
+#include <functional>
 #include <initializer_list>
+#include <map>
+#include <set>
 #include <string_view>
 #include <utility>
 
 #include "harmonyrl/pitch.hpp"
-#include "render/symbol.hpp"
+#include "harmonyrl/render.hpp"
 #include "schema/pitch_class.hpp"
 
 namespace harmonyrl {
@@ -26,14 +27,9 @@ constexpr Names NEUTRAL_NAMES{"C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "
 /// Sharps, or flats when negative, in the signature of each major key by tonic.
 constexpr std::array<int, 12> MAJOR_SHARPS{0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5};
 
-/// Name of a tone added above the root of a chord without a 7th, by semitones.
+/// Modification adding a tone, by semitones above the root; a 6th above a 7th is added as a 13th.
 constexpr Names ADD_NAMES{
 	"", "addb9", "add9", "add#9", "add3", "add11", "add#11", "add5", "addb13", "add6", "add7", "add#7",
-};
-
-/// The same above a 7th, altered tensions bare as in `G7b9`; natural ones keep `add` so digits never run together.
-constexpr Names TENSION_NAMES{
-	"", "b9", "add9", "#9", "add3", "add11", "#11", "add5", "b13", "add13", "add7", "add#7",
 };
 
 std::bitset<12> steps(std::initializer_list<int> semitones) {
@@ -67,8 +63,35 @@ int relative_major_offset(Mode mode) {
 	std::unreachable();
 }
 
-/// Name of each pitch class, spelled from the scale of `key` and then by the direction of its signature.
-std::array<std::string, 12> pitch_names(const Key& key) {
+/// A 9th, 11th or 13th kind when the tones left above a 7th chord stack in 3rds, with the tones it covers.
+std::pair<std::string, std::bitset<12>>
+seventh_kind(const std::bitset<12>& remaining, bool major_third, bool major_seventh, bool allow_stack) {
+	const std::string base = major_third ? (major_seventh ? "maj7" : "7") : (major_seventh ? "mM7" : "m7");
+	if (!allow_stack || remaining[10])
+		return {base, {}};
+
+	const auto can_9 = remaining[2] && !remaining[1] && !(major_third && remaining[3]);
+	const auto can_11 = can_9 && remaining[5] && !remaining[6];
+	const auto can_13 = can_11 && remaining[9] && !remaining[8];
+	const std::string prefix = major_third ? (major_seventh ? "Maj" : "") : (major_seventh ? "mM" : "m");
+
+	if (can_13)
+		return {prefix + "13", steps({2, 5, 9})};
+	if (can_11)
+		return {prefix + "11", steps({2, 5})};
+	if (can_9)
+		return {prefix + "9", steps({2})};
+
+	return {base, {}};
+}
+
+} // namespace
+
+int detail::key_sharps(const Key& key) {
+	return MAJOR_SHARPS[detail::pitch_class(key.tonic - relative_major_offset(key.mode))];
+}
+
+std::array<std::string, 12> detail::pitch_names(const Key& key) {
 	const auto sharps = detail::key_sharps(key);
 	const auto& fallback = sharps > 0 ? SHARP_NAMES : sharps < 0 ? FLAT_NAMES : NEUTRAL_NAMES;
 
@@ -92,8 +115,7 @@ std::array<std::string, 12> pitch_names(const Key& key) {
 	return names;
 }
 
-/// The key whose scale spells `chord`: its borrowed mode, or the major key of the degree an applied chord targets.
-Key spelling_key(const RawChord& chord, const Key& key) {
+Key detail::spelling_key(const RawChord& chord, const Key& key) {
 	const Key base{key.tonic, chord.borrowed.value_or(key.mode)};
 	if (chord.applied == 0)
 		return base;
@@ -101,7 +123,7 @@ Key spelling_key(const RawChord& chord, const Key& key) {
 	return {detail::pitch_class(key.tonic + scale(base.mode)[chord.root - 1]), Mode::major};
 }
 
-int root_pitch_class(const RawChord& chord, const Key& key) {
+int detail::root_pitch_class(const RawChord& chord, const Key& key) {
 	auto offset = scale(chord.borrowed.value_or(key.mode))[chord.root - 1];
 	if (chord.applied != 0)
 		offset += scale(Mode::major)[chord.applied - 1];
@@ -109,30 +131,7 @@ int root_pitch_class(const RawChord& chord, const Key& key) {
 	return detail::pitch_class(key.tonic + offset);
 }
 
-/// A 9th, 11th or 13th kind when the tones left above a 7th chord stack in 3rds, with the tones it covers.
-std::pair<std::string, std::bitset<12>>
-seventh_kind(const std::bitset<12>& remaining, bool major_third, bool major_seventh, bool allow_stack) {
-	const std::string base = major_third ? (major_seventh ? "maj7" : "7") : (major_seventh ? "mM7" : "m7");
-	if (!allow_stack || remaining[10])
-		return {base, {}};
-
-	const auto can_9 = remaining[2] && !remaining[1] && !(major_third && remaining[3]);
-	const auto can_11 = can_9 && remaining[5] && !remaining[6];
-	const auto can_13 = can_11 && remaining[9] && !remaining[8];
-	const std::string prefix = major_third ? (major_seventh ? "maj" : "") : (major_seventh ? "mM" : "m");
-
-	if (can_13)
-		return {prefix + "13", steps({2, 5, 9})};
-	if (can_11)
-		return {prefix + "11", steps({2, 5})};
-	if (can_9)
-		return {prefix + "9", steps({2})};
-
-	return {base, {}};
-}
-
-/// What follows the root in the name of a chord with tones `intervals` semitones above its root.
-std::string suffix(const std::bitset<12>& intervals) {
+detail::SuffixPlan detail::suffix_plan(const std::bitset<12>& intervals) {
 	const auto major_third = intervals[4];
 	const auto minor_third = !major_third && intervals[3];
 	const auto perfect_fifth = intervals[7];
@@ -143,18 +142,18 @@ std::string suffix(const std::bitset<12>& intervals) {
 	const auto diminished_seventh = minor_third && flat_fifth && !major_seventh && !minor_seventh && intervals[9];
 
 	auto used = steps({0});
-	std::string kind;
-	std::string_view altered_fifth;
+	SuffixPlan plan;
+	auto& [kind, modifications] = plan;
 
 	const auto mark_fifth = [&] {
 		if (perfect_fifth)
 			used.set(7);
 		else if (flat_fifth) {
 			used.set(6);
-			altered_fifth = "b5";
+			modifications.emplace_back("alterb5");
 		} else if (sharp_fifth) {
 			used.set(8);
-			altered_fifth = "#5";
+			modifications.emplace_back("alter#5");
 		}
 	};
 
@@ -169,10 +168,10 @@ std::string suffix(const std::bitset<12>& intervals) {
 		if (sharp_fifth && major_third) {
 			used.set(8);
 			if (major_seventh) {
-				kind = "maj7#5";
+				kind = "augmaj7";
 				used.set(11);
 			} else if (minor_seventh) {
-				kind = "7#5";
+				kind = "aug7";
 				used.set(10);
 			} else
 				kind = "aug";
@@ -187,10 +186,10 @@ std::string suffix(const std::bitset<12>& intervals) {
 			if (major_seventh || minor_seventh) {
 				used.set(major_seventh ? 11 : 10);
 				auto [seventh, covered] =
-					seventh_kind(intervals & ~used, major_third, major_seventh, altered_fifth.empty());
+					seventh_kind(intervals & ~used, major_third, major_seventh, modifications.empty());
 				kind = std::move(seventh);
 				used |= covered;
-			} else if (altered_fifth.empty() && intervals[9]) {
+			} else if (modifications.empty() && intervals[9]) {
 				kind = prefix + "6";
 				used.set(9);
 			} else
@@ -217,33 +216,44 @@ std::string suffix(const std::bitset<12>& intervals) {
 		mark_fifth();
 	}
 
-	auto result = kind + std::string{altered_fifth};
 	const auto has_seventh = major_seventh || minor_seventh || diminished_seventh;
-
 	for (auto step = 0; step < 12; step++)
 		if (intervals[step] && !used[step])
-			result += (has_seventh ? TENSION_NAMES : ADD_NAMES)[step];
+			modifications.emplace_back(step == 9 && has_seventh ? "add13" : ADD_NAMES[step]);
 
-	return result;
-}
-
-} // namespace
-
-int detail::key_sharps(const Key& key) {
-	return MAJOR_SHARPS[detail::pitch_class(key.tonic - relative_major_offset(key.mode))];
+	return plan;
 }
 
 std::string chord_name(const RawChord& chord, const Key& key) {
+	static const std::map<std::string, std::string, std::less<>> kinds{
+		{"augmaj7", "maj7#5"}, {"aug7", "7#5"}, {"Maj9", "maj9"}, {"Maj11", "maj11"}, {"Maj13", "maj13"},
+	};
+	static const std::map<std::string, std::string, std::less<>> fifths{{"alterb5", "b5"}, {"alter#5", "#5"}};
+	static const std::set<std::string, std::less<>> tensions{"addb9", "add#9", "add#11", "addb13"};
+
 	const auto [bass, pitch_classes] = chord_pitch_classes(chord, key);
-	const auto names = pitch_names(spelling_key(chord, key));
-	const auto root = root_pitch_class(chord, key);
+	const auto names = detail::pitch_names(detail::spelling_key(chord, key));
+	const auto root = detail::root_pitch_class(chord, key);
 
 	std::bitset<12> intervals;
 	for (auto pc = 0; pc < 12; pc++)
 		if (pitch_classes[pc])
 			intervals.set(detail::pitch_class(pc - root));
 
-	auto name = names[root] + suffix(intervals);
+	const auto [kind, modifications] = detail::suffix_plan(intervals);
+	const auto renamed = kinds.find(kind);
+	auto name = names[root] + (renamed == kinds.end() ? kind : renamed->second);
+
+	// Altered tensions above a 7th go bare, as in `G7b9`; natural ones keep `add` so digits never run together.
+	const auto seventh = intervals[10] || intervals[11] || kind == "dim7";
+	for (const auto& modification : modifications)
+		if (const auto fifth = fifths.find(modification); fifth != fifths.end())
+			name += fifth->second;
+		else if (seventh && tensions.contains(modification))
+			name += modification.substr(3);
+		else
+			name += modification;
+
 	if (bass != root)
 		name += "/" + names[bass];
 
