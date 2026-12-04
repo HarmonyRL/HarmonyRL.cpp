@@ -25,6 +25,9 @@ struct PartStart {
 /// The major key that the 1st key signature of `part`, or else of the score, names.
 std::optional<Key> declared_key(const mx::api::ScoreData& score, const mx::api::PartData& part);
 
+/// The key that signature names with its mode, if it states one.
+std::optional<Key> stated_key(const mx::api::ScoreData& score, const mx::api::PartData& part);
+
 /// Where each part starts: at the 1st measure, a change of time signature, and a rehearsal mark.
 Result<std::vector<PartStart>>
 part_starts(const mx::api::PartData& part, const std::vector<Fraction>& starts, Fraction pickup);

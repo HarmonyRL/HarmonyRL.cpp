@@ -26,6 +26,7 @@
 #include <mx/api/TimeChoice.h>
 #include <mx/api/TimeSignatureData.h>
 
+#include "harmonyrl/key.hpp"
 #include "harmonyrl/melody.hpp"
 #include "harmonyrl/meter.hpp"
 #include "render/score/harmony.hpp"
@@ -57,6 +58,29 @@ std::string section_label(Section section) {
 		return "Instrumental";
 	case Section::outro:
 		return "Outro";
+	}
+	std::unreachable();
+}
+
+/// The MusicXML mode of `mode`, or for a mode it has no name for, the one with the same key signature.
+api::KeyMode key_mode(Mode mode) {
+	switch (mode) {
+	case Mode::major:
+		return api::KeyMode::major;
+	case Mode::minor:
+	case Mode::harmonic_minor:
+		return api::KeyMode::minor;
+	case Mode::dorian:
+		return api::KeyMode::dorian;
+	case Mode::phrygian:
+	case Mode::phrygian_dominant:
+		return api::KeyMode::phrygian;
+	case Mode::lydian:
+		return api::KeyMode::lydian;
+	case Mode::mixolydian:
+		return api::KeyMode::mixolydian;
+	case Mode::locrian:
+		return api::KeyMode::locrian;
 	}
 	std::unreachable();
 }
@@ -114,6 +138,7 @@ Result<void> add_part(std::vector<api::MeasureData>& measures, const SheetPart& 
 
 		auto& signature = measures[first + start / bar].keys.emplace_back();
 		signature.fifths = key_sharps(key);
+		signature.mode = key_mode(key.mode);
 	}
 
 	if (melody.tempo && (previous == nullptr || previous->tempo != melody.tempo)) {

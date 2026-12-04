@@ -20,6 +20,7 @@
 #include "harmonyrl/melody.hpp"
 #include "harmonyrl/meter.hpp"
 #include "harmonyrl/sheet.hpp"
+#include "schema/pitch_class.hpp"
 #include "schema/validate.hpp"
 #include "smf.hpp"
 
@@ -55,6 +56,8 @@ struct Conductor {
 	std::vector<std::pair<int, Meter>> meters;
 	std::vector<std::pair<Fraction, double>> tempos;
 	std::optional<Key> declared_key;
+	/// The key the 1st key signature names with its major or minor flag.
+	std::optional<Key> stated_key;
 };
 
 /// The instruments with notes, by track and then by the end of their 1st note.
@@ -151,7 +154,7 @@ double quarter_bpm(std::uint32_t microseconds, int division) {
 }
 
 Result<Conductor> read_conductor(const std::vector<smf::Event>& track, int division) {
-	Conductor result{{}, {{0, quarter_bpm(DEFAULT_TEMPO, division)}}, {}};
+	Conductor result{{}, {{0, quarter_bpm(DEFAULT_TEMPO, division)}}, {}, {}};
 
 	for (const auto& event : track) {
 		if (event.status != smf::META)
@@ -197,6 +200,9 @@ Result<Conductor> read_conductor(const std::vector<smf::Event>& track, int divis
 				return file_error(std::format("a malformed key signature at tick {}", event.tick));
 
 			result.declared_key = Key{MAJOR_TONICS[sharps + 7], Mode::major};
+			result.stated_key =
+				data[1] == 1 ? Key{pitch_class(result.declared_key->tonic + 9), Mode::minor} : *result.declared_key;
+
 			break;
 		}
 		default:
@@ -254,9 +260,8 @@ Result<SheetImport> lead_sheet_from_midi(const std::filesystem::path& path, cons
 	if (!conductor)
 		return std::unexpected(conductor.error());
 
-	const auto key = options.key
-		? *options.key
-		: estimate_key(notes, conductor->declared_key.transform([](const Key& declared) { return declared.tonic; }));
+	const auto given = options.key ? options.key : conductor->stated_key;
+	const auto key = given ? *given : estimate_key(notes);
 
 	Fraction last;
 	for (const auto& note : notes)

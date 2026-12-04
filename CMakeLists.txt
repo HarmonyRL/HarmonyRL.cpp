@@ -17,6 +17,9 @@ FetchContent_Declare(mx
 )
 FetchContent_MakeAvailable(mx)
 
+get_property(mx_targets DIRECTORY ${mx_SOURCE_DIR} PROPERTY BUILDSYSTEM_TARGETS)
+set_target_properties(${mx_targets} PROPERTIES EXPORT_COMPILE_COMMANDS OFF)
+
 include(cmake/onnxruntime.cmake)
 
 add_library(harmonyrl

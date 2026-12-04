@@ -21,6 +21,7 @@
 
 #include "harmonyrl/ingest.hpp"
 #include "ingest/musicxml/measures.hpp"
+#include "schema/pitch_class.hpp"
 #include "schema/validate.hpp"
 
 namespace harmonyrl::detail::musicxml {
@@ -40,18 +41,57 @@ std::optional<Key> key_of(const api::KeyData& key) {
 	return Key{tonic, Mode::major};
 }
 
-/// The 1st key signature in `measures`, if there is one: whether it names a key, and the major key it names.
-std::optional<std::optional<Key>> first_key(const std::vector<api::MeasureData>& measures) {
+/// The mode a key signature states, with the semitones from the tonic of its major key up to the tonic of the mode.
+std::optional<std::pair<Mode, int>> mode_of(api::KeyMode mode) {
+	switch (mode) {
+	case api::KeyMode::major:
+	case api::KeyMode::ionian:
+		return {{Mode::major, 0}};
+	case api::KeyMode::dorian:
+		return {{Mode::dorian, 2}};
+	case api::KeyMode::phrygian:
+		return {{Mode::phrygian, 4}};
+	case api::KeyMode::lydian:
+		return {{Mode::lydian, 5}};
+	case api::KeyMode::mixolydian:
+		return {{Mode::mixolydian, 7}};
+	case api::KeyMode::minor:
+	case api::KeyMode::aeolian:
+		return {{Mode::minor, 9}};
+	case api::KeyMode::locrian:
+		return {{Mode::locrian, 11}};
+	case api::KeyMode::unspecified:
+	case api::KeyMode::unsupported:
+	case api::KeyMode::none:
+		return std::nullopt;
+	}
+	std::unreachable();
+}
+
+/// The 1st key signature in `measures`, if there is one.
+const api::KeyData* first_signature(const std::vector<api::MeasureData>& measures) {
 	for (const auto& measure : measures) {
 		if (!measure.keys.empty())
-			return key_of(measure.keys.front());
+			return &measure.keys.front();
 
 		for (const auto& staff : measure.staves)
 			if (!staff.keys.empty())
-				return key_of(staff.keys.front());
+				return &staff.keys.front();
 	}
 
-	return std::nullopt;
+	return nullptr;
+}
+
+/// The 1st key signature of `part`, or else of the score.
+const api::KeyData* signature_of(const api::ScoreData& score, const api::PartData& part) {
+	if (const auto* found = first_signature(part.measures))
+		return found;
+
+	for (const auto& other : score.parts)
+		if (const auto* found = first_signature(other.measures))
+			return found;
+
+	return nullptr;
 }
 
 std::optional<Section> section_from_label(std::string_view label) {
@@ -157,14 +197,24 @@ std::optional<double> metronome_bpm(const api::TempoData& tempo) {
 } // namespace
 
 std::optional<Key> declared_key(const api::ScoreData& score, const api::PartData& part) {
-	if (const auto found = first_key(part.measures))
-		return *found;
+	const auto* signature = signature_of(score, part);
+	if (!signature)
+		return std::nullopt;
 
-	for (const auto& other : score.parts)
-		if (const auto found = first_key(other.measures))
-			return *found;
+	return key_of(*signature);
+}
 
-	return std::nullopt;
+std::optional<Key> stated_key(const api::ScoreData& score, const api::PartData& part) {
+	const auto* signature = signature_of(score, part);
+	if (!signature)
+		return std::nullopt;
+
+	const auto major = key_of(*signature);
+	const auto mode = mode_of(signature->mode);
+	if (!major || !mode)
+		return std::nullopt;
+
+	return Key{pitch_class(major->tonic + mode->second), mode->first};
 }
 
 Result<std::vector<PartStart>>

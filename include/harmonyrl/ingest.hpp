@@ -28,7 +28,7 @@ int beat_tempo_from_quarter(double quarter_bpm, const Meter& meter);
 Result<Melody>
 build_melody(std::vector<Note> notes, Meter meter, std::vector<KeySpan> keys, int length, std::optional<int> tempo);
 
-/// The major or minor key whose scale holds most of `notes`, among the 2 that fit a key signature if given.
+/// The major or minor key that best fits how long `notes` sound on each pitch class, of a key signature's 2 if given.
 Key estimate_key(std::span<const Note> notes, std::optional<int> signature_tonic = {});
 
 /// A lead sheet read from a file, with the major key its 1st key signature names, if it has one.

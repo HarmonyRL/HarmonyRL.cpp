@@ -158,9 +158,9 @@ Result<SheetImport> lead_sheet_from_musicxml(const std::filesystem::path& path, 
 	const auto pickup = musicxml::pickup_eighths(part, starts);
 	const auto notes = musicxml::read_notes(part, starts, pickup, score.ticksPerQuarter);
 	const auto declared = musicxml::declared_key(score, part);
-	const auto key = options.key
-		? *options.key
-		: estimate_key(notes, declared.transform([](const Key& found) { return found.tonic; }));
+	const auto given = options.key ? options.key : musicxml::stated_key(score, part);
+	const auto key =
+		given ? *given : estimate_key(notes, declared.transform([](const Key& found) { return found.tonic; }));
 
 	const auto part_list = musicxml::part_starts(part, starts, pickup);
 	if (!part_list)

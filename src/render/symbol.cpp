@@ -1,5 +1,6 @@
 #include "render/symbol.hpp"
 
+#include <cstddef>
 #include <functional>
 #include <initializer_list>
 #include <map>
@@ -99,17 +100,26 @@ std::array<std::string, 12> detail::pitch_names(const Key& key) {
 	for (auto pc = 0; pc < 12; pc++)
 		names[pc] = fallback[pc];
 
-	auto letter = LETTERS.find(fallback[key.tonic][0]);
-	for (const auto offset : scale(key.mode)) {
+	const auto tonic_letter = LETTERS.find(fallback[key.tonic][0]);
+	const auto spell = [&](int offset, std::size_t degree) {
 		const auto target = detail::pitch_class(key.tonic + offset);
+		const auto letter = (tonic_letter + degree) % LETTERS.size();
 
 		auto diff = detail::pitch_class(target - LETTER_PITCH_CLASSES[letter]);
 		if (diff > 6)
 			diff -= 12;
 		if (diff >= -1 && diff <= 1)
 			names[target] = std::string{LETTERS[letter]} + (diff < 0 ? "b" : diff > 0 ? "#" : "");
+	};
 
-		letter = (letter + 1) % LETTERS.size();
+	const auto steps = scale(key.mode);
+	for (std::size_t degree = 0; degree < steps.size(); degree++)
+		spell(steps[degree], degree);
+
+	// Minor keys raise their 6th and 7th to lead up to the tonic, so A minor spells `G#`, not `Ab`.
+	if (key.mode == Mode::minor) {
+		spell(9, 5);
+		spell(11, 6);
 	}
 
 	return names;

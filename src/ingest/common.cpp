@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <expected>
 #include <format>
+#include <functional>
 #include <utility>
 
 #include "schema/pitch_class.hpp"
@@ -17,15 +18,35 @@ namespace {
 
 constexpr std::int64_t SNAP_STEPS = 48;
 
-int scale_score(const std::array<int, 12>& counts, int tonic, Mode mode) {
-	const auto steps = scale(mode);
-	auto score = 0;
+/// Krumhansl and Kessler's ratings of how well each pitch class above the tonic fits a major and a minor key.
+constexpr std::array<double, 12> MAJOR_PROFILE{6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88};
+constexpr std::array<double, 12> MINOR_PROFILE{6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17};
+
+/// Correlation of the time spent on each pitch class with the profile of `key`.
+double key_fit(const std::array<double, 12>& durations, const Key& key) {
+	const auto& profile = key.mode == Mode::major ? MAJOR_PROFILE : MINOR_PROFILE;
+	std::array<double, 12> ratings;
 
 	for (auto pc = 0; pc < 12; pc++)
-		if (std::ranges::contains(steps, detail::pitch_class(pc - tonic)))
-			score += counts[pc];
+		ratings[pc] = profile[detail::pitch_class(pc - key.tonic)];
 
-	return score;
+	const auto mean = [](const std::array<double, 12>& values) {
+		return std::ranges::fold_left(values, 0.0, std::plus{}) / 12;
+	};
+	const auto x_mean = mean(durations);
+	const auto y_mean = mean(ratings);
+
+	auto xy = 0.0;
+	auto xx = 0.0;
+	auto yy = 0.0;
+
+	for (auto pc = 0; pc < 12; pc++) {
+		xy += (durations[pc] - x_mean) * (ratings[pc] - y_mean);
+		xx += (durations[pc] - x_mean) * (durations[pc] - x_mean);
+		yy += (ratings[pc] - y_mean) * (ratings[pc] - y_mean);
+	}
+
+	return xx == 0 ? 0 : xy / std::sqrt(xx * yy);
 }
 
 } // namespace
@@ -101,9 +122,9 @@ Key estimate_key(std::span<const Note> notes, std::optional<int> signature_tonic
 	if (notes.empty())
 		return fallback;
 
-	std::array<int, 12> counts{};
+	std::array<double, 12> durations{};
 	for (const auto& note : notes)
-		counts[detail::pitch_class(note.pitch)]++;
+		durations[detail::pitch_class(note.pitch)] += note.duration.to_double();
 
 	std::vector<Key> candidates;
 	if (signature_tonic)
@@ -112,19 +133,7 @@ Key estimate_key(std::span<const Note> notes, std::optional<int> signature_tonic
 		for (auto tonic = 0; tonic < 12; tonic++)
 			candidates.insert(candidates.end(), {{tonic, Mode::major}, {tonic, Mode::minor}});
 
-	// The first of the best, with the lower tonic winning a tie in score.
-	auto chosen = fallback;
-	std::optional<std::pair<int, int>> best;
-
-	for (const auto& key : candidates) {
-		const std::pair candidate{scale_score(counts, key.tonic, key.mode), -key.tonic};
-		if (!best || candidate > *best) {
-			best = candidate;
-			chosen = key;
-		}
-	}
-
-	return chosen;
+	return *std::ranges::max_element(candidates, std::less{}, [&](const Key& key) { return key_fit(durations, key); });
 }
 
 } // namespace harmonyrl
