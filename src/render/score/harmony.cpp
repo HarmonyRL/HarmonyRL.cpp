@@ -85,7 +85,8 @@ const std::map<std::string, Degree, std::less<>>& modifications() {
 		{"add3", {add, third, 0}},         {"add11", {add, eleventh, 0}},  {"add#11", {add, eleventh, 1}},
 		{"add5", {add, fifth, 0}},         {"add6", {add, sixth, 0}},      {"add13", {add, thirteenth, 0}},
 		{"addb13", {add, thirteenth, -1}}, {"add7", {add, seventh, 0}},    {"add#7", {add, seventh, 1}},
-		{"alterb5", {alter, fifth, -1}},   {"alter#5", {alter, fifth, 1}},
+		{"alterb5", {alter, fifth, -1}},   {"alter#5", {alter, fifth, 1}}, {"no3", {remove, third, 0}},
+		{"no5", {remove, fifth, 0}},
 	};
 
 	return table;

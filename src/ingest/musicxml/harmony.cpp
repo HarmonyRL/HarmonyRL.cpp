@@ -4,11 +4,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <expected>
 #include <format>
 #include <initializer_list>
 #include <map>
-#include <string>
 #include <string_view>
 #include <utility>
 
@@ -146,6 +146,11 @@ int step_pitch_class(api::Step step, int alter) {
 	return pitch_class(STEP_PITCH_CLASSES[static_cast<int>(step)] + alter);
 }
 
+/// A written pitch named the way `pitch_names` names one.
+std::string step_name(api::Step step, int alter) {
+	return std::string{"CDEFGAB"[static_cast<int>(step)]} + std::string(std::abs(alter), alter < 0 ? 'b' : '#');
+}
+
 /// What `chord` sounds, read as MusicXML 4.0 defines its kind and degrees, or none for a no-chord symbol.
 Result<std::optional<ChordSound>> chord_sound(const api::ChordData& chord, const std::string& measure) {
 	if (chord.chordKind == api::ChordKind::none)
@@ -185,10 +190,12 @@ Result<std::optional<ChordSound>> chord_sound(const api::ChordData& chord, const
 
 	const auto root = step_pitch_class(chord.root, chord.rootAlter);
 	auto bass = root;
+	std::optional<std::string> bass_name;
 
-	if (chord.bass != api::Step::unspecified)
+	if (chord.bass != api::Step::unspecified) {
 		bass = step_pitch_class(chord.bass, chord.bassAlter);
-	else if (chord.hasInversion) {
+		bass_name = step_name(chord.bass, chord.bassAlter);
+	} else if (chord.hasInversion) {
 		std::ranges::stable_sort(tones, {}, &std::pair<std::size_t, int>::first);
 		std::vector<int> order;
 		for (const auto& [_, semitones] : tones)
@@ -203,7 +210,7 @@ Result<std::optional<ChordSound>> chord_sound(const api::ChordData& chord, const
 	for (const auto& [_, semitones] : tones)
 		intervals[semitones] = true;
 
-	return ChordSound{root, bass, intervals};
+	return ChordSound{root, bass, intervals, step_name(chord.root, chord.rootAlter), bass_name};
 }
 
 /// `path` without the numbers in brackets that tell elements of 1 name apart.
@@ -317,7 +324,8 @@ PartChords part_chords(const std::vector<ChordSymbol>& symbols, int start, int e
 
 		std::optional<RawChord> chord;
 		if (sound) {
-			auto found = chord_from_sound(sound->root, sound->bass, sound->intervals, key);
+			auto found =
+				chord_from_sound(sound->root, sound->bass, sound->intervals, key, sound->root_name, sound->bass_name);
 			if (!found.exact)
 				result.inexact.push_back(at);
 			chord = std::move(found.chord);

@@ -221,6 +221,11 @@ detail::SuffixPlan detail::suffix_plan(const std::bitset<12>& intervals) {
 		if (intervals[step] && !used[step])
 			modifications.emplace_back(step == 9 && has_seventh ? "add13" : ADD_NAMES[step]);
 
+	if (!major_third && !minor_third && !kind.contains("sus") && kind != "5")
+		modifications.emplace_back("no3");
+	if (!perfect_fifth && !flat_fifth && !sharp_fifth)
+		modifications.emplace_back("no5");
+
 	return plan;
 }
 
@@ -244,16 +249,22 @@ std::string chord_name(const RawChord& chord, const Key& key) {
 	const auto renamed = kinds.find(kind);
 	auto name = names[root] + (renamed == kinds.end() ? kind : renamed->second);
 
+	std::string omitted;
 	// Altered tensions above a 7th go bare, as in `G7b9`; natural ones keep `add` so digits never run together.
 	const auto seventh = intervals[10] || intervals[11] || kind == "dim7";
+
 	for (const auto& modification : modifications)
 		if (const auto fifth = fifths.find(modification); fifth != fifths.end())
-			name += fifth->second;
+			name += name == names[root] ? "(" + fifth->second + ")" : fifth->second;
 		else if (seventh && tensions.contains(modification))
 			name += modification.substr(3);
+		else if (modification.starts_with("no"))
+			omitted += (omitted.empty() ? "" : ",") + modification;
 		else
 			name += modification;
 
+	if (!omitted.empty())
+		name += "(" + omitted + ")";
 	if (bass != root)
 		name += "/" + names[bass];
 

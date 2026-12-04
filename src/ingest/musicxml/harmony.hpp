@@ -2,6 +2,7 @@
 
 #include <bitset>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include <mx/api/Diagnostics.h>
@@ -19,6 +20,9 @@ struct ChordSound {
 	int root;
 	int bass;
 	std::bitset<12> intervals;
+	/// How the root and, if the symbol names one, the bass are spelled.
+	std::string root_name;
+	std::optional<std::string> bass_name;
 };
 
 /// A chord symbol at the 8th note it starts on, a no-chord symbol when `sound` is empty.

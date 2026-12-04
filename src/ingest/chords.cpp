@@ -6,12 +6,12 @@
 #include <cstdint>
 #include <map>
 #include <mutex>
-#include <optional>
 #include <tuple>
 #include <utility>
 #include <vector>
 
 #include "harmonyrl/pitch.hpp"
+#include "render/symbol.hpp"
 #include "schema/pitch_class.hpp"
 #include "schema/validate.hpp"
 #include "schema/vocab.hpp"
@@ -179,7 +179,10 @@ const Sounds& sounds(Mode mode, const Function& function, int extras) {
 
 } // namespace
 
-SymbolChord chord_from_sound(int root, int bass, std::bitset<12> intervals, const Key& key) {
+SymbolChord chord_from_sound(
+	int root, int bass, std::bitset<12> intervals, const Key& key, std::string_view root_name,
+	std::optional<std::string_view> bass_name
+) {
 	// The tables are built as they are first needed, and files may be read on several threads.
 	static std::mutex mutex;
 	const std::scoped_lock lock{mutex};
@@ -188,12 +191,25 @@ SymbolChord chord_from_sound(int root, int bass, std::bitset<12> intervals, cons
 	const auto target = sound_of(target_bass, intervals);
 	const auto& candidates = functions(key.mode, pitch_class(root - key.tonic));
 
+	// Of the chords that sound it, the 1st spelled as written, so that it reads back under the name it was written.
+	const RawChord* first = nullptr;
 	for (auto extras = 0; extras <= MAX_EXTRAS; extras++)
 		for (const auto& function : candidates) {
 			const auto& found = sounds(key.mode, function, extras);
-			if (const auto hit = found.index.find(target); hit != found.index.end())
-				return {found.items[hit->second].second, true};
+			const auto hit = found.index.find(target);
+			if (hit == found.index.end())
+				continue;
+
+			const auto& chord = found.items[hit->second].second;
+			const auto names = pitch_names(spelling_key(chord, key));
+			if (names[root] == root_name && (!bass_name || names[bass] == *bass_name))
+				return {chord, true};
+			if (!first)
+				first = &chord;
 		}
+
+	if (first)
+		return {*first, true};
 
 	// Else the closest: the same bass, then the most pitch classes shared, then the fewest extras.
 	const RawChord* closest = nullptr;

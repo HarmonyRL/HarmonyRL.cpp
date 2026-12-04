@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <format>
 #include <iterator>
 #include <optional>
@@ -104,6 +105,31 @@ void add_rests(std::vector<api::NoteData>& result, int start, int end, const Met
 	add_pieces(result, rest, from, end, bar * TICKS_PER_EIGHTH, false);
 }
 
+/// Brackets each run of triplet pieces in a bar, closing it once it fills whole triplets of its shortest piece.
+void mark_tuplets(std::vector<api::NoteData>& notes, int bar) {
+	const auto triplet = [](const api::NoteData& piece) { return piece.durationData.timeModificationActualNotes == 3; };
+
+	for (std::size_t first = 0; first < notes.size(); first++) {
+		if (!triplet(notes[first]))
+			continue;
+
+		auto last = first;
+		auto length = notes[first].durationData.durationTimeTicks;
+		auto shortest = length;
+
+		while (length % (3 * shortest) != 0 && last + 1 < notes.size() && triplet(notes[last + 1])
+			   && notes[last + 1].tickTimePosition / bar == notes[first].tickTimePosition / bar) {
+			last++;
+			length += notes[last].durationData.durationTimeTicks;
+			shortest = std::min(shortest, notes[last].durationData.durationTimeTicks);
+		}
+
+		notes[first].noteAttachmentData.tupletStarts.emplace_back();
+		notes[last].noteAttachmentData.tupletStops.emplace_back();
+		first = last;
+	}
+}
+
 } // namespace
 
 std::pair<api::Step, int> step_of(std::string_view name) {
@@ -166,6 +192,8 @@ Result<std::vector<api::NoteData>> staff_notes(const Melody& melody, const std::
 	}
 
 	add_rests(result, previous, melody.length * TICKS_PER_EIGHTH, melody.meter);
+	mark_tuplets(result, bar * TICKS_PER_EIGHTH);
+
 	return result;
 }
 
