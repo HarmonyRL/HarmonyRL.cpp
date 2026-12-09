@@ -69,3 +69,8 @@ if(MSVC)
 else()
 	target_compile_options(harmonyrl PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+option(HARMONYRL_BUILD_STANDALONE "Build the standalone app" OFF)
+if(HARMONYRL_BUILD_STANDALONE)
+	add_subdirectory(apps/standalone)
+endif()
