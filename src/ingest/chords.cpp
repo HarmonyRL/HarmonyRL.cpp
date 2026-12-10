@@ -119,7 +119,7 @@ int root_of(const Function& function, Mode mode) {
 	return chord_pitch_classes(*chord_of(function, {}), Key{0, mode}).bass;
 }
 
-/// Plain functions first: diatonic, V/ and vii°/, then borrowed from major or minor, other modes, other applied.
+/// Plain functions first: diatonic, V/ and viio/, then borrowed from major or minor, other modes, other applied.
 std::pair<int, std::int64_t> rank(const Function& function) {
 	constexpr std::array<std::int64_t, 3> plain{0, 5, 7};
 	const auto major = static_cast<std::int64_t>(Mode::major) + 1;

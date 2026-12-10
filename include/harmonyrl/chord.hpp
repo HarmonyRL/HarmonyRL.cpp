@@ -10,7 +10,7 @@ namespace harmonyrl {
 /// Longest chord event in 8th notes.
 inline constexpr int MAX_DURATION = 128;
 
-/// An altered chord tone, in the order Python sorts their names ("#11" < "#5" < … < "b9").
+/// An altered chord tone, in the order Python sorts their names ("#11" < "#5" < ... < "b9").
 enum class Alteration {
 	sharp11,
 	sharp5,
@@ -27,7 +27,7 @@ struct RawChord {
 	/// 5, 7, 9, 11, or 13.
 	int type;
 	int inversion = 0;
-	/// Function degree of an applied chord (5 for V/, 7 for vii°/), or 0.
+	/// Function degree of an applied chord (5 for V/, 7 for viio/), or 0.
 	int applied = 0;
 	std::optional<Mode> borrowed = {};
 	/// Sorted, without repeats, like every list below.

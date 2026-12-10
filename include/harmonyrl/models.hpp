@@ -25,7 +25,7 @@ struct GenerateOptions {
 	bool greedy = false;
 };
 
-/// π(chord events | melody), run from the ONNX graphs of a model directory.
+/// The policy pi(chord events | melody), run from the ONNX graphs of a model directory.
 class ChordPolicy {
 public:
 	/// Opens encoder.onnx, decoder.onnx, heads.onnx, and config.json in `directory`.

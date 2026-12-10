@@ -10,8 +10,7 @@
 namespace {
 
 /// Opens the file named by the 1st argument, if there is one.
-template <class Char>
-int run(int argc, Char** argv) {
+int run(int argc, char** argv) {
 	using harmonyrl::standalone::MainEditor;
 
 	auto editor = MainEditor::create(visage::hostExecutable().parent_path() / "resources");
@@ -32,12 +31,6 @@ int run(int argc, Char** argv) {
 
 } // namespace
 
-#ifdef _WIN32
-int wmain(int argc, wchar_t** argv) {
-	return run(argc, argv);
-}
-#else
 int main(int argc, char** argv) {
 	return run(argc, argv);
 }
-#endif

@@ -12,9 +12,6 @@ block(PROPAGATE verovio_SOURCE_DIR)
 	set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 	# Kept out of compile_commands.json, or clangd gives the app's headers the flags of a Verovio source.
 	set(CMAKE_EXPORT_COMPILE_COMMANDS OFF)
-	if (MSVC)
-		string(APPEND CMAKE_CXX_FLAGS " /utf-8")
-	endif()
 	FetchContent_MakeAvailable(verovio)
 endblock()
 
@@ -72,6 +69,9 @@ set_target_properties(harmonyrl_standalone PROPERTIES
 	CXX_EXTENSIONS OFF
 	CXX_SCAN_FOR_MODULES OFF
 )
+if(MSVC)
+	target_sources(harmonyrl_standalone PRIVATE windows.manifest)
+endif()
 target_link_libraries(harmonyrl_standalone PRIVATE harmonyrl_app)
 
 set(verovio_data ${verovio_SOURCE_DIR}/data)

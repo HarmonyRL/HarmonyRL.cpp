@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.28)
 project("HarmonyRL.cpp" VERSION 0.1.0 LANGUAGES CXX)
 
+if(MSVC)
+	add_compile_options(/utf-8)
+endif()
+
 include(FetchContent)
 
 FetchContent_Declare(nlohmann_json
