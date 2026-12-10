@@ -18,7 +18,7 @@ constexpr std::uint8_t SYSEX = 0xF0;
 constexpr std::uint8_t SYSEX_CONTINUATION = 0xF7;
 constexpr std::uint8_t END_OF_TRACK = 0x2F;
 /// Largest value a variable-length quantity holds.
-constexpr std::uint32_t MAX_VARIABLE = 0x0FFFFFFF;
+[[maybe_unused]] constexpr std::uint32_t MAX_VARIABLE = 0x0FFFFFFF;
 
 /// Big-endian reads that return 0 once a read passes the end, and remember that it did.
 class Reader {
