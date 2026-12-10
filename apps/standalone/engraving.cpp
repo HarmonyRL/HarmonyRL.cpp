@@ -171,9 +171,14 @@ Expected<std::vector<EngravedLine>> Engraver::engrave(const LeadSheet& sheet) {
 		part.melody.section.reset();
 	}
 
-	const auto xml = musicxml_of(shown);
+	auto xml = musicxml_of(shown);
 	if (!xml)
 		return std::unexpected(xml.error());
+
+	// Hidden, or Verovio leaves room on the 1st line for a part name drawn as text, which Visage cannot draw.
+	static constexpr std::string_view PART_NAME = "<part-name>";
+	for (auto at = xml->find(PART_NAME); at != std::string::npos; at = xml->find(PART_NAME, at + 1))
+		xml->replace(at, PART_NAME.size(), R"(<part-name print-object="no">)");
 
 	auto& toolkit = impl_->toolkit;
 	if (!toolkit.LoadData(*xml))
