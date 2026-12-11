@@ -11,8 +11,8 @@
 #include <visage/graphics.h>
 #include <visage/ui.h>
 
-#include "engraving.hpp"
-#include "expected.hpp"
+#include "core/engraving.hpp"
+#include "core/expected.hpp"
 
 namespace harmonyrl::standalone {
 

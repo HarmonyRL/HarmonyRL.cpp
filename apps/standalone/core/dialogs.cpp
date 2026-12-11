@@ -1,11 +1,11 @@
-#include "dialogs.hpp"
+#include "core/dialogs.hpp"
 
 #include <array>
 #include <expected>
 
 #include <nfd.h>
 
-#include "paths.hpp"
+#include "core/paths.hpp"
 
 namespace harmonyrl::standalone {
 
@@ -61,6 +61,15 @@ Chosen open_dialog(void* parent) {
 		args.parentWindow = {PARENT_TYPE, parent};
 
 		return NFD_OpenDialogU8_With(out, &args);
+	});
+}
+
+Chosen folder_dialog(void* parent) {
+	return run([&](nfdu8char_t** out) {
+		nfdpickfolderu8args_t args{};
+		args.parentWindow = {PARENT_TYPE, parent};
+
+		return NFD_PickFolderU8_With(out, &args);
 	});
 }
 

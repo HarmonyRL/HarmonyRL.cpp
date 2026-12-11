@@ -1,4 +1,4 @@
-#include "engraving.hpp"
+#include "core/engraving.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -21,7 +21,7 @@
 #include <nlohmann/json.hpp>
 #include <toolkit.h>
 
-#include "paths.hpp"
+#include "core/paths.hpp"
 
 namespace harmonyrl::standalone {
 

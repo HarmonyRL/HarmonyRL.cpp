@@ -5,7 +5,7 @@
 #include <visage/app.h>
 #include <visage/utils.h>
 
-#include "main_editor.hpp"
+#include "ui/main_editor.hpp"
 
 namespace {
 

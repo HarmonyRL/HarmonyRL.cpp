@@ -52,16 +52,20 @@ file(DOWNLOAD ${font_url}/OFL.txt ${font_dir}/OFL.txt
 )
 
 add_library(harmonyrl_app STATIC
-	dialogs.cpp
-	document.cpp
-	engraving.cpp
-	main_editor.cpp
-	path_prompt.cpp
-	paths.cpp
-	sheet_view.cpp
+	core/dialogs.cpp
+	core/document.cpp
+	core/engraving.cpp
+	core/paths.cpp
+	core/settings.cpp
+	core/worker.cpp
+	ui/main_editor.cpp
+	ui/panel.cpp
+	ui/path_prompt.cpp
+	ui/sheet_view.cpp
 )
 target_compile_features(harmonyrl_app PUBLIC cxx_std_23)
 set_target_properties(harmonyrl_app PROPERTIES CXX_EXTENSIONS OFF CXX_SCAN_FOR_MODULES OFF)
+target_include_directories(harmonyrl_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # Verovio gives its include folders only to its own directory.
 target_include_directories(harmonyrl_app SYSTEM PRIVATE
 	${verovio_SOURCE_DIR}/include

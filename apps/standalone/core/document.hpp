@@ -8,7 +8,7 @@
 #include <harmonyrl/ingest.hpp>
 #include <harmonyrl/sheet.hpp>
 
-#include "expected.hpp"
+#include "core/expected.hpp"
 
 namespace harmonyrl::standalone {
 

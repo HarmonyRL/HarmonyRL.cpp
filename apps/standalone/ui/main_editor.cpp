@@ -1,4 +1,4 @@
-#include "main_editor.hpp"
+#include "ui/main_editor.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -11,11 +11,12 @@
 #include <utility>
 
 #include <harmonyrl/chord.hpp>
+#include <harmonyrl/error.hpp>
 #include <harmonyrl/ingest.hpp>
 #include <harmonyrl/key.hpp>
 #include <harmonyrl/render.hpp>
 
-#include "paths.hpp"
+#include "core/paths.hpp"
 
 namespace harmonyrl::standalone {
 
@@ -86,12 +87,14 @@ Expected<std::unique_ptr<MainEditor>> MainEditor::create(const std::filesystem::
 
 MainEditor::MainEditor(Engraver engraver, visage::Font font)
 	: engraver_(std::move(engraver)), font_(font), open_button_("Open", font), save_button_("Save", font),
-	  export_button_("Export MIDI", font), sheet_(font), prompt_(font) {
+	  export_button_("Export MIDI", font), sheet_(font), panel_(font), prompt_(font) {
 	setTitle("HarmonyRL");
 
 	open_button_.onToggle() = [this](visage::Button*, bool) { choose_and_open(); };
 	save_button_.onToggle() = [this](visage::Button*, bool) { save(); };
 	export_button_.onToggle() = [this](visage::Button*, bool) { export_midi(); };
+	for (auto* button : {&open_button_, &save_button_, &export_button_})
+		button->drawBorderWhenInactive(true);
 	save_button_.setActive(false);
 	export_button_.setActive(false);
 
@@ -100,7 +103,20 @@ MainEditor::MainEditor(Engraver engraver, visage::Font font)
 	addChild(export_button_);
 	addChild(scroll_);
 	scroll_.addScrolledChild(sheet_);
+	addChild(panel_);
 	addChild(prompt_, false);
+
+	panel_.on_model = [this](std::size_t index) { load_model(settings_.models[index]); };
+	panel_.on_add_model = [this] { add_model(); };
+
+	if (auto loaded = load_settings())
+		settings_ = std::move(*loaded);
+	else
+		show_messages({loaded.error()});
+
+	show_model_state();
+	if (settings_.last_model)
+		load_model(*settings_.last_model);
 }
 
 void MainEditor::open(const std::filesystem::path& file) {
@@ -122,8 +138,11 @@ void MainEditor::open(const std::filesystem::path& file) {
 	document_.emplace(std::move(*imported), file);
 	summary_ = summary_of(*document_);
 	setTitle("HarmonyRL \u2014 " + utf8(file.filename()));
-	save_button_.setActive(true);
-	export_button_.setActive(true);
+	// Visage draws a button's new state only when asked to.
+	for (auto* button : {&save_button_, &export_button_}) {
+		button->setActive(true);
+		button->redraw();
+	}
 	show_messages(document_->notices());
 }
 
@@ -135,8 +154,12 @@ void MainEditor::resized() {
 	open_button_.setBounds(PADDING, button_y, 72, BUTTON_HEIGHT);
 	save_button_.setBounds(open_button_.right() + PADDING, button_y, 72, BUTTON_HEIGHT);
 	export_button_.setBounds(save_button_.right() + PADDING, button_y, 112, BUTTON_HEIGHT);
-	scroll_.setBounds(0, TOOLBAR, width(), height() - TOOLBAR - messages);
-	sheet_.setBounds(0, 0, width(), sheet_.height_for(width()));
+
+	const auto sheet_width = width() - Panel::WIDTH;
+
+	scroll_.setBounds(0, TOOLBAR, sheet_width, height() - TOOLBAR - messages);
+	sheet_.setBounds(0, 0, sheet_width, sheet_.height_for(sheet_width));
+	panel_.setBounds(sheet_width, TOOLBAR, Panel::WIDTH, height() - TOOLBAR - messages);
 	prompt_.setBounds(0, 0, width(), height());
 	redraw();
 }
@@ -172,7 +195,7 @@ void MainEditor::draw(visage::Canvas& canvas) {
 }
 
 void MainEditor::dropFiles(const std::vector<std::string>& paths) {
-	if (!prompt_.isVisible())
+	if (!prompt_.isVisible() && !worker_.busy())
 		open(path_of(paths.front()));
 }
 
@@ -211,6 +234,62 @@ void MainEditor::export_midi() {
 	suggested += ".mid";
 
 	with_path(save_dialog(native_window(), "MIDI", suggested), "Path to export MIDI to", suggested, true, write);
+}
+
+void MainEditor::add_model() {
+	with_path(folder_dialog(native_window()), "Path of the model folder", {}, false, [this](auto folder) {
+		load_model(std::move(folder));
+	});
+}
+
+void MainEditor::load_model(std::filesystem::path folder) {
+	folder = folder.lexically_normal();
+	if (!folder.has_filename())
+		folder = folder.parent_path();
+
+	auto loaded = std::make_shared<std::optional<Result<HarmonyRL>>>();
+	set_busy(true);
+	panel_.set_status("Loading " + utf8(folder.filename()) + "\u2026");
+
+	worker_.run(
+		[folder, loaded] { loaded->emplace(HarmonyRL::from_pretrained(folder)); },
+		[this, folder, loaded] {
+			set_busy(false);
+
+			if (auto& result = **loaded; !result)
+				show_messages({std::format("Cannot load the model in {}: {}", utf8(folder), result.error().message)});
+			else {
+				model_.emplace(folder, std::move(*result));
+				if (std::ranges::find(settings_.models, folder) == settings_.models.end())
+					settings_.models.push_back(folder);
+				settings_.last_model = folder;
+
+				if (auto saved = save_settings(settings_); !saved)
+					show_messages({saved.error()});
+			}
+
+			show_model_state();
+		}
+	);
+}
+
+void MainEditor::show_model_state() {
+	std::optional<std::size_t> current;
+	if (model_)
+		if (const auto at = std::ranges::find(settings_.models, model_->folder); at != settings_.models.end())
+			current = static_cast<std::size_t>(at - settings_.models.begin());
+
+	panel_.set_models(settings_.models, current);
+	if (model_)
+		panel_.set_status("Ready");
+	else
+		panel_.set_status(settings_.models.empty() ? "Add a folder with a model to start" : "No model loaded");
+}
+
+void MainEditor::set_busy(bool busy) {
+	open_button_.setActive(!busy);
+	open_button_.redraw();
+	panel_.set_busy(busy);
 }
 
 void MainEditor::with_path(

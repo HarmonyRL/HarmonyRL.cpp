@@ -12,16 +12,21 @@
 #include <visage/ui.h>
 #include <visage/widgets.h>
 
-#include "dialogs.hpp"
-#include "document.hpp"
-#include "engraving.hpp"
-#include "expected.hpp"
-#include "path_prompt.hpp"
-#include "sheet_view.hpp"
+#include <harmonyrl/harmonyrl.hpp>
+
+#include "core/dialogs.hpp"
+#include "core/document.hpp"
+#include "core/engraving.hpp"
+#include "core/expected.hpp"
+#include "core/settings.hpp"
+#include "core/worker.hpp"
+#include "ui/panel.hpp"
+#include "ui/path_prompt.hpp"
+#include "ui/sheet_view.hpp"
 
 namespace harmonyrl::standalone {
 
-/// The app window: a toolbar, a lead sheet in a scrolling view, and a message line.
+/// The app window.
 class MainEditor : public visage::ApplicationWindow {
 public:
 	/// An editor with the font and Verovio data in `resources`.
@@ -36,11 +41,24 @@ public:
 	void dropFiles(const std::vector<std::string>& paths) override;
 
 private:
+	/// A loaded model and the folder it came from.
+	struct Model {
+		std::filesystem::path folder;
+		HarmonyRL harmonizer;
+	};
+
 	MainEditor(Engraver engraver, visage::Font font);
 
 	void choose_and_open();
 	void save();
 	void export_midi();
+
+	void add_model();
+	/// Loads the model in `folder` on the worker, and adds it to the settings once it loads.
+	void load_model(std::filesystem::path folder);
+	void show_model_state();
+	void set_busy(bool busy);
+
 	/// Passes on the path `chosen` in a file dialog, or one typed in answer to `question` if no dialog opened,
 	/// which must not name an existing file if `new_file`.
 	void with_path(
@@ -60,7 +78,12 @@ private:
 	visage::UiButton export_button_;
 	visage::ScrollableFrame scroll_;
 	SheetView sheet_;
+	Settings settings_;
+	std::optional<Model> model_;
+	Panel panel_;
 	PathPrompt prompt_;
+	// Last, so that it waits for its job before the rest goes.
+	Worker worker_;
 };
 
 } // namespace harmonyrl::standalone

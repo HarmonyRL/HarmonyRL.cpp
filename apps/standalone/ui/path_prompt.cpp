@@ -1,8 +1,8 @@
-#include "path_prompt.hpp"
+#include "ui/path_prompt.hpp"
 
 #include <utility>
 
-#include "paths.hpp"
+#include "core/paths.hpp"
 
 namespace harmonyrl::standalone {
 
