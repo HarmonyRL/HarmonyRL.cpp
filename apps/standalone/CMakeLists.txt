@@ -86,11 +86,14 @@ add_executable(harmonyrl_standalone
 )
 set_target_properties(harmonyrl_standalone PROPERTIES
 	OUTPUT_NAME HarmonyRL
+	WIN32_EXECUTABLE ON
 	CXX_EXTENSIONS OFF
 	CXX_SCAN_FOR_MODULES OFF
 )
 if(MSVC)
 	target_sources(harmonyrl_standalone PRIVATE windows.manifest)
+	# Keeps main() as the entry point of a GUI executable.
+	target_link_options(harmonyrl_standalone PRIVATE /ENTRY:mainCRTStartup)
 endif()
 target_link_libraries(harmonyrl_standalone PRIVATE harmonyrl_app)
 
