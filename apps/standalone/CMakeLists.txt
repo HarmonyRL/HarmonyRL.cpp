@@ -26,6 +26,22 @@ block()
 	FetchContent_MakeAvailable(visage)
 endblock()
 
+FetchContent_Declare(nfd
+	URL https://github.com/btzy/nativefiledialog-extended/archive/refs/tags/v1.4.1.tar.gz
+	URL_HASH SHA256=4a01eafa921169f009f3e83bea8e287d9e5d0b94ca9064cf7f0a546652d7c884
+	EXCLUDE_FROM_ALL
+)
+block()
+	# Let these settings stand over the options of its older CMake code.
+	set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+	# Through xdg-desktop-portal on Linux, rather than GTK, which would be a large dependency.
+	set(NFD_PORTAL ON)
+	# The release archive lacks the Wayland protocol files; the portal needs no parent window anyway.
+	set(NFD_WAYLAND OFF)
+	set(CMAKE_EXPORT_COMPILE_COMMANDS OFF)
+	FetchContent_MakeAvailable(nfd)
+endblock()
+
 set(font_dir ${CMAKE_CURRENT_BINARY_DIR}/fonts)
 set(font_url https://raw.githubusercontent.com/google/fonts/b38c5c93af322c45f633e17ac440ec1e6c94d489/ofl/notosanskr)
 file(DOWNLOAD ${font_url}/NotoSansKR%5Bwght%5D.ttf ${font_dir}/NotoSansKR.ttf
@@ -36,8 +52,12 @@ file(DOWNLOAD ${font_url}/OFL.txt ${font_dir}/OFL.txt
 )
 
 add_library(harmonyrl_app STATIC
+	dialogs.cpp
+	document.cpp
 	engraving.cpp
 	main_editor.cpp
+	path_prompt.cpp
+	paths.cpp
 	sheet_view.cpp
 )
 target_compile_features(harmonyrl_app PUBLIC cxx_std_23)
@@ -58,7 +78,7 @@ target_include_directories(harmonyrl_app SYSTEM PRIVATE
 )
 target_link_libraries(harmonyrl_app
 	PUBLIC harmonyrl::harmonyrl visage
-	PRIVATE nlohmann_json::nlohmann_json verovio
+	PRIVATE nfd nlohmann_json::nlohmann_json verovio
 )
 
 add_executable(harmonyrl_standalone

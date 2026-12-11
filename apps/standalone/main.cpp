@@ -20,9 +20,7 @@ int run(int argc, char** argv) {
 	}
 
 	if (argc > 1)
-		if (const auto opened = (*editor)->open(argv[1]); !opened)
-			std::println(stderr, "{}", opened.error());
-
+		(*editor)->open(argv[1]);
 	(*editor)->show(visage::Dimension::logicalPixels(1280), visage::Dimension::logicalPixels(800));
 	(*editor)->runEventLoop();
 

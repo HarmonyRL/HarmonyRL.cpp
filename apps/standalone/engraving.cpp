@@ -21,6 +21,8 @@
 #include <nlohmann/json.hpp>
 #include <toolkit.h>
 
+#include "paths.hpp"
+
 namespace harmonyrl::standalone {
 
 namespace {
@@ -46,12 +48,6 @@ struct Pending {
 	std::size_t bar;
 	Anchor anchor;
 };
-
-/// `path` in UTF-8.
-std::string utf8(const std::filesystem::path& path) {
-	const auto text = path.u8string();
-	return {reinterpret_cast<const char*>(text.data()), text.size()};
-}
 
 /// `sheet` as MusicXML, through a temporary file since the library writes only files.
 Expected<std::string> musicxml_of(const LeadSheet& sheet) {
