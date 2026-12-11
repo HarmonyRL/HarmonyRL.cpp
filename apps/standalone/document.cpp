@@ -19,7 +19,7 @@ Document::Document(SheetImport imported, std::filesystem::path source)
 
 	notices_.push_back(
 		std::format(
-			"{} {}: chord symbols rounded to the nearest chord th emodel knows",
+			"{} {}: chord symbols rounded to the nearest chord the model knows",
 			imported.approximated.size() == 1 ? "Bar" : "Bars", bars
 		)
 	);

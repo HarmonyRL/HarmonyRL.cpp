@@ -15,7 +15,7 @@ class PathPrompt : public visage::Frame {
 public:
 	explicit PathPrompt(const visage::Font& font);
 
-	/// Shows `question` with `suggestd` typed in, and gives `answer` the path on OK.
+	/// Shows `question` with `suggested` typed in, and gives `answer` the path on OK.
 	void
 	ask(std::string question, const std::filesystem::path& suggested,
 		std::function<void(std::filesystem::path)> answer);
