@@ -13,7 +13,6 @@
 #include <utility>
 
 #include <mx/api/ChordData.h>
-#include <mx/api/MeasureData.h>
 #include <mx/api/PitchData.h>
 #include <mx/api/StaffData.h>
 

@@ -31,6 +31,8 @@ constexpr int ROLL_PADDING = 2;
 constexpr unsigned TEXT = 0xff202020;
 constexpr unsigned CHORD_TEXT = 0xff1a4f9c;
 constexpr unsigned STAFF = 0xff000000;
+constexpr unsigned ROLL_BACKGROUND = 0xfff1f1f1;
+constexpr unsigned ROLL_BARLINE = 0xffc8c8c8;
 constexpr unsigned MELODY_NOTE = 0xff2a6fdb;
 constexpr unsigned CHORD_NOTE = 0xffe0903a;
 constexpr unsigned CHANGED = 0xffd81b60;
@@ -341,6 +343,17 @@ void SheetView::draw(visage::Canvas& canvas) {
 		y += staff_height + ROLL_GAP;
 
 		const auto roll = roll_height();
+		for (const auto& bar : line.bars) {
+			const auto x0 = left + scale * bar.x0;
+			const auto x1 = left + scale * bar.x1;
+
+			canvas.setColor(ROLL_BACKGROUND);
+			canvas.fill(x0, y, x1 - x0, roll);
+			canvas.setColor(ROLL_BARLINE);
+			canvas.fill(x0, y, 1, roll);
+			canvas.fill(x1 - 1, y, 1, roll);
+		}
+
 		const auto draw_note = [&](const RollNote& note, unsigned color) {
 			if (note.offset <= start || note.onset >= end)
 				return;

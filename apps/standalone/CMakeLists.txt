@@ -55,6 +55,7 @@ add_library(harmonyrl_app STATIC
 	core/dialogs.cpp
 	core/document.cpp
 	core/engraving.cpp
+	core/labels.cpp
 	core/paths.cpp
 	core/settings.cpp
 	core/worker.cpp

@@ -10,6 +10,7 @@
 
 namespace harmonyrl::standalone {
 
+/// Rows of names to choose 1 of.
 class CandidateList : public visage::Frame {
 public:
 	explicit CandidateList(const visage::Font& font);

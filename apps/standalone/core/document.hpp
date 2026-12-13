@@ -6,16 +6,12 @@
 #include <string>
 #include <vector>
 
-#include <harmonyrl/harmonyrl.hpp>
 #include <harmonyrl/ingest.hpp>
 #include <harmonyrl/sheet.hpp>
 
 #include "core/expected.hpp"
 
 namespace harmonyrl::standalone {
-
-/// Names of the chords sounding in `bars` of `sheet`, the bars apart by |.
-std::string chord_names(const LeadSheet& sheet, const BarRange& bars);
 
 /// A lead sheet.
 class Document {
@@ -38,7 +34,7 @@ public:
 	void show(std::size_t index) { shown_ = index; }
 	std::size_t shown() const { return shown_; }
 	const LeadSheet& shown_sheet() const { return shown_ == 0 ? sheet_ : candidates_[shown_ - 1]; }
-	/// Replaces the sheet with thee one shown, and drops the candidates.
+	/// Replaces the sheet with the one shown, and drops the candidates.
 	void keep();
 	/// Drops the candidates.
 	void discard();

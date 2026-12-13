@@ -9,15 +9,12 @@
 #include <system_error>
 #include <utility>
 
-#include <harmonyrl/chord.hpp>
 #include <harmonyrl/error.hpp>
 #include <harmonyrl/ingest.hpp>
-#include <harmonyrl/key.hpp>
-#include <harmonyrl/render.hpp>
 #include <harmonyrl/sheet.hpp>
 #include <visage/utils.h>
-#include <visage_utils/events.h>
 
+#include "core/labels.hpp"
 #include "core/paths.hpp"
 
 namespace harmonyrl::standalone {
@@ -54,49 +51,6 @@ Expected<visage::Font> load_font(const std::filesystem::path& path) {
 	return visage::Font(
 		FONT_SIZE, reinterpret_cast<const unsigned char*>(bytes.data()), static_cast<int>(bytes.size())
 	);
-}
-
-/// Name of `key`, which a file gives as major or minor, its tonic spelled as chord names spell it.
-std::string key_name(const Key& key) {
-	const auto tonic = chord_name({.root = 1, .type = 5}, key);
-	const auto letters = tonic.size() > 1 && (tonic[1] == 'b' || tonic[1] == '#') ? 2 : 1;
-
-	return tonic.substr(0, letters) + (key.mode == Mode::minor ? " minor" : " major");
-}
-
-/// The file name, 1st key and meter, and length of `document`.
-std::string summary_of(const Document& document) {
-	const auto& sheet = document.sheet();
-	const auto& first = sheet.parts.front().melody;
-
-	auto bars = 0;
-	for (const auto& part : sheet.parts)
-		bars += part.melody.length / part.melody.meter.bar_eighths();
-
-	return std::format(
-		"{} \u00b7 {} \u00b7 {}/{} \u00b7 {} bars", utf8(document.source().filename()),
-		key_name(first.keys.front().key), first.meter.beats_per_bar, first.meter.beat_unit, bars
-	);
-}
-
-/// Names of the sheet of `document` and each of its candidates, which differ in `bars` or anywhere.
-std::vector<std::string> candidate_names(const Document& document, const std::optional<BarRange>& bars) {
-	const auto& sheet = document.sheet();
-	const auto has_chords = std::ranges::any_of(sheet.parts, [](const auto& part) { return part.chords.has_value(); });
-
-	std::vector<std::string> names{"Current"};
-	if (!has_chords)
-		names.front() += " (no chords)";
-	else if (bars)
-		names.front() += "  " + chord_names(sheet, *bars);
-
-	for (const auto& candidate : document.candidates())
-		names.push_back(
-			bars ? std::format("{}  {}", names.size(), chord_names(candidate, *bars))
-				 : std::format("Candidate {}", names.size())
-		);
-
-	return names;
 }
 
 } // namespace

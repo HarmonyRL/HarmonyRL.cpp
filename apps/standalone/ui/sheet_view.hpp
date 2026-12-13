@@ -96,7 +96,7 @@ private:
 	int highest_ = 0;
 
 	std::optional<BarRange> selection_;
-	/// The bar first pi8cked of the selected ones.
+	/// The bar first picked of the selected ones.
 	int anchor_ = 0;
 	bool dragging_ = false;
 };
