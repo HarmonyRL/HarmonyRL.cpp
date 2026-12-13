@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -22,6 +23,7 @@
 #include "core/worker.hpp"
 #include "ui/panel.hpp"
 #include "ui/path_prompt.hpp"
+#include "ui/save_prompt.hpp"
 #include "ui/sheet_view.hpp"
 
 namespace harmonyrl::standalone {
@@ -39,6 +41,7 @@ public:
 	void draw(visage::Canvas& canvas) override;
 	bool receivesDragDropFiles() override { return true; }
 	void dropFiles(const std::vector<std::string>& paths) override;
+	bool keyPress(const visage::KeyEvent& e) override;
 
 private:
 	/// A loaded model and the folder it came from.
@@ -50,14 +53,28 @@ private:
 	MainEditor(Engraver engraver, visage::Font font);
 
 	void choose_and_open();
-	void save();
+	/// Saves the sheet, then calls `then` if it was saved.
+	void save(std::function<void()> then);
 	void export_midi();
+	/// Calls `then` once there are no changes to lose, asking whether to save any.
+	void without_changes(std::function<void()> then);
+	/// Whether the window may close now; if not, asks about the changes to be lost.
+	bool may_close();
+
+	/// Generates chords on the worker for `bars`, or for the whole sheet, and offers the candidates.
+	void generate(std::optional<BarRange> bars);
+	void show_candidate(std::size_t index);
+	void keep_candidate();
+	void discard_candidates();
+	/// Shows the chords of the document, after they changed.
+	void show_chords();
 
 	void add_model();
 	/// Loads the model in `folder` on the worker, and adds it to the settings once it loads.
 	void load_model(std::filesystem::path folder);
 	void show_model_state();
-	void set_busy(bool busy);
+	/// Brings the title and the buttons up to date.
+	void update_controls();
 
 	/// Passes on the path `chosen` in a file dialog, or one typed in answer to `question` if no dialog opened,
 	/// which must not name an existing file if `new_file`.
@@ -82,6 +99,8 @@ private:
 	std::optional<Model> model_;
 	Panel panel_;
 	PathPrompt prompt_;
+	SavePrompt save_prompt_;
+	bool closing_ = false;
 	// Last, so that it waits for its job before the rest goes.
 	Worker worker_;
 };

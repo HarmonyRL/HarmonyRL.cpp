@@ -1,7 +1,6 @@
 #include "ui/main_editor.hpp"
 
 #include <algorithm>
-#include <cstddef>
 #include <expected>
 #include <format>
 #include <fstream>
@@ -15,6 +14,9 @@
 #include <harmonyrl/ingest.hpp>
 #include <harmonyrl/key.hpp>
 #include <harmonyrl/render.hpp>
+#include <harmonyrl/sheet.hpp>
+#include <visage/utils.h>
+#include <visage_utils/events.h>
 
 #include "core/paths.hpp"
 
@@ -34,6 +36,12 @@ constexpr unsigned BAR = 0xfff1f3f4;
 constexpr unsigned BORDER = 0xffdadce0;
 constexpr unsigned TEXT = 0xff202124;
 constexpr unsigned MESSAGE_BACKGROUND = 0xfffff8e1;
+
+void set_active(visage::UiButton& button, bool active) {
+	button.setActive(active);
+	// Visage draws a button's new state only when asked to.
+	button.redraw();
+}
 
 Expected<visage::Font> load_font(const std::filesystem::path& path) {
 	std::ostringstream data;
@@ -71,6 +79,26 @@ std::string summary_of(const Document& document) {
 	);
 }
 
+/// Names of the sheet of `document` and each of its candidates, which differ in `bars` or anywhere.
+std::vector<std::string> candidate_names(const Document& document, const std::optional<BarRange>& bars) {
+	const auto& sheet = document.sheet();
+	const auto has_chords = std::ranges::any_of(sheet.parts, [](const auto& part) { return part.chords.has_value(); });
+
+	std::vector<std::string> names{"Current"};
+	if (!has_chords)
+		names.front() += " (no chords)";
+	else if (bars)
+		names.front() += "  " + chord_names(sheet, *bars);
+
+	for (const auto& candidate : document.candidates())
+		names.push_back(
+			bars ? std::format("{}  {}", names.size(), chord_names(candidate, *bars))
+				 : std::format("Candidate {}", names.size())
+		);
+
+	return names;
+}
+
 } // namespace
 
 Expected<std::unique_ptr<MainEditor>> MainEditor::create(const std::filesystem::path& resources) {
@@ -87,16 +115,17 @@ Expected<std::unique_ptr<MainEditor>> MainEditor::create(const std::filesystem::
 
 MainEditor::MainEditor(Engraver engraver, visage::Font font)
 	: engraver_(std::move(engraver)), font_(font), open_button_("Open", font), save_button_("Save", font),
-	  export_button_("Export MIDI", font), sheet_(font), panel_(font), prompt_(font) {
+	  export_button_("Export MIDI", font), sheet_(font), panel_(font), prompt_(font), save_prompt_(font) {
 	setTitle("HarmonyRL");
+	// Takes the keys that no text field does.
+	setAcceptsKeystrokes(true);
+	onCloseRequested() = [this] { return may_close(); };
 
-	open_button_.onToggle() = [this](visage::Button*, bool) { choose_and_open(); };
-	save_button_.onToggle() = [this](visage::Button*, bool) { save(); };
+	open_button_.onToggle() = [this](visage::Button*, bool) { without_changes([this] { choose_and_open(); }); };
+	save_button_.onToggle() = [this](visage::Button*, bool) { save([] {}); };
 	export_button_.onToggle() = [this](visage::Button*, bool) { export_midi(); };
 	for (auto* button : {&open_button_, &save_button_, &export_button_})
 		button->drawBorderWhenInactive(true);
-	save_button_.setActive(false);
-	export_button_.setActive(false);
 
 	addChild(open_button_);
 	addChild(save_button_);
@@ -105,9 +134,16 @@ MainEditor::MainEditor(Engraver engraver, visage::Font font)
 	scroll_.addScrolledChild(sheet_);
 	addChild(panel_);
 	addChild(prompt_, false);
+	addChild(save_prompt_, false);
 
 	panel_.on_model = [this](std::size_t index) { load_model(settings_.models[index]); };
 	panel_.on_add_model = [this] { add_model(); };
+	panel_.on_generate = [this] { generate({}); };
+	panel_.on_regenerate = [this] { generate(sheet_.selection()); };
+	panel_.on_candidate = [this](std::size_t index) { show_candidate(index); };
+	panel_.on_keep = [this] { keep_candidate(); };
+	panel_.on_discard = [this] { discard_candidates(); };
+	sheet_.on_selection = [this](const auto& bars) { panel_.set_selection(bars); };
 
 	if (auto loaded = load_settings())
 		settings_ = std::move(*loaded);
@@ -137,12 +173,8 @@ void MainEditor::open(const std::filesystem::path& file) {
 
 	document_.emplace(std::move(*imported), file);
 	summary_ = summary_of(*document_);
-	setTitle("HarmonyRL \u2014 " + utf8(file.filename()));
-	// Visage draws a button's new state only when asked to.
-	for (auto* button : {&save_button_, &export_button_}) {
-		button->setActive(true);
-		button->redraw();
-	}
+	panel_.set_candidates({}, 0);
+	update_controls();
 	show_messages(document_->notices());
 }
 
@@ -161,6 +193,8 @@ void MainEditor::resized() {
 	sheet_.setBounds(0, 0, sheet_width, sheet_.height_for(sheet_width));
 	panel_.setBounds(sheet_width, TOOLBAR, Panel::WIDTH, height() - TOOLBAR - messages);
 	prompt_.setBounds(0, 0, width(), height());
+	save_prompt_.setBounds(0, 0, width(), height());
+
 	redraw();
 }
 
@@ -195,20 +229,33 @@ void MainEditor::draw(visage::Canvas& canvas) {
 }
 
 void MainEditor::dropFiles(const std::vector<std::string>& paths) {
-	if (!prompt_.isVisible() && !worker_.busy())
-		open(path_of(paths.front()));
+	if (prompt_.isVisible() || save_prompt_.isVisible() || worker_.busy())
+		return;
+
+	without_changes([this, file = path_of(paths.front())] { open(file); });
+}
+
+bool MainEditor::keyPress(const visage::KeyEvent& e) {
+	if (e.keyCode() != visage::KeyCode::Escape)
+		return false;
+
+	sheet_.clear_selection();
+
+	return true;
 }
 
 void MainEditor::choose_and_open() {
 	with_path(open_dialog(native_window()), "Path of the file to open", {}, false, [this](auto path) { open(path); });
 }
 
-void MainEditor::save() {
-	const auto write = [this](const std::filesystem::path& path) {
+void MainEditor::save(std::function<void()> then) {
+	const auto write = [this, then = std::move(then)](const std::filesystem::path& path) {
 		if (auto saved = document_->save(path); !saved)
-			show_messages({"Cannot save: " + saved.error()});
-		else
-			show_messages({"Saved to " + utf8(path)});
+			return show_messages({"Cannot save: " + saved.error()});
+
+		show_messages({"Saved to " + utf8(path)});
+		update_controls();
+		then();
 	};
 
 	if (const auto& path = document_->save_path())
@@ -236,6 +283,88 @@ void MainEditor::export_midi() {
 	with_path(save_dialog(native_window(), "MIDI", suggested), "Path to export MIDI to", suggested, true, write);
 }
 
+void MainEditor::without_changes(std::function<void()> then) {
+	if (!document_ || !document_->dirty())
+		return then();
+
+	save_prompt_.ask(
+		std::format("Save the changes to {}?", utf8(document_->source().filename())),
+		[this, then = std::move(then)](bool save_first) {
+			if (save_first)
+				save(then);
+			else
+				then();
+		}
+	);
+}
+
+bool MainEditor::may_close() {
+	if (closing_ || !document_ || !document_->dirty())
+		return true;
+
+	without_changes([this] {
+		closing_ = true;
+		close();
+	});
+
+	return false;
+}
+
+void MainEditor::generate(std::optional<BarRange> bars) {
+	auto options = panel_.options();
+	if (!options)
+		return show_messages({options.error()});
+	options->bars = bars;
+
+	discard_candidates();
+	show_messages({});
+	panel_.set_status("Generating\u2026");
+
+	auto generated = std::make_shared<std::optional<Result<std::vector<LeadSheet>>>>();
+	worker_.run(
+		[&harmonizer = model_->harmonizer, sheet = document_->sheet(), options = *options, generated] {
+			generated->emplace(harmonizer.harmonize_sheet(sheet, options));
+		},
+		[this, bars, generated] {
+			show_model_state();
+
+			auto& candidates = **generated;
+			if (!candidates)
+				return show_messages({"Cannot generate chords: " + candidates.error().message});
+
+			document_->offer(std::move(*candidates));
+			panel_.set_candidates(candidate_names(*document_, bars), document_->shown());
+			show_chords();
+		}
+	);
+	update_controls();
+}
+
+void MainEditor::show_candidate(std::size_t index) {
+	document_->show(index);
+	show_chords();
+}
+
+void MainEditor::keep_candidate() {
+	document_->keep();
+	panel_.set_candidates({}, 0);
+	show_chords();
+}
+
+void MainEditor::discard_candidates() {
+	document_->discard();
+	panel_.set_candidates({}, 0);
+	show_chords();
+}
+
+void MainEditor::show_chords() {
+	if (auto shown = sheet_.show_chords(document_->shown_sheet(), document_->sheet()); !shown)
+		show_messages({shown.error()});
+
+	update_controls();
+	resized();
+}
+
 void MainEditor::add_model() {
 	with_path(folder_dialog(native_window()), "Path of the model folder", {}, false, [this](auto folder) {
 		load_model(std::move(folder));
@@ -248,18 +377,16 @@ void MainEditor::load_model(std::filesystem::path folder) {
 		folder = folder.parent_path();
 
 	auto loaded = std::make_shared<std::optional<Result<HarmonyRL>>>();
-	set_busy(true);
 	panel_.set_status("Loading " + utf8(folder.filename()) + "\u2026");
 
 	worker_.run(
 		[folder, loaded] { loaded->emplace(HarmonyRL::from_pretrained(folder)); },
 		[this, folder, loaded] {
-			set_busy(false);
-
 			if (auto& result = **loaded; !result)
 				show_messages({std::format("Cannot load the model in {}: {}", utf8(folder), result.error().message)});
 			else {
 				model_.emplace(folder, std::move(*result));
+				panel_.set_temperature(model_->harmonizer.generation_config.temperature);
 				if (std::ranges::find(settings_.models, folder) == settings_.models.end())
 					settings_.models.push_back(folder);
 				settings_.last_model = folder;
@@ -271,6 +398,7 @@ void MainEditor::load_model(std::filesystem::path folder) {
 			show_model_state();
 		}
 	);
+	update_controls();
 }
 
 void MainEditor::show_model_state() {
@@ -284,12 +412,26 @@ void MainEditor::show_model_state() {
 		panel_.set_status("Ready");
 	else
 		panel_.set_status(settings_.models.empty() ? "Add a folder with a model to start" : "No model loaded");
+
+	update_controls();
 }
 
-void MainEditor::set_busy(bool busy) {
-	open_button_.setActive(!busy);
-	open_button_.redraw();
-	panel_.set_busy(busy);
+void MainEditor::update_controls() {
+	const auto idle = !worker_.busy();
+	// What is saved is always what the sheet shows.
+	const auto savable = document_ && document_->shown() == 0;
+
+	set_active(open_button_, idle);
+	set_active(save_button_, savable);
+	set_active(export_button_, savable);
+	panel_.allow(idle, idle && document_ && model_);
+
+	if (document_)
+		setTitle(
+			std::format(
+				"{}HarmonyRL \u2014 {}", document_->dirty() ? "\u2022 " : "", utf8(document_->source().filename())
+			)
+		);
 }
 
 void MainEditor::with_path(

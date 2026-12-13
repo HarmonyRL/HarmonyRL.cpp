@@ -58,9 +58,11 @@ add_library(harmonyrl_app STATIC
 	core/paths.cpp
 	core/settings.cpp
 	core/worker.cpp
+	ui/candidate_list.cpp
 	ui/main_editor.cpp
 	ui/panel.cpp
 	ui/path_prompt.cpp
+	ui/save_prompt.cpp
 	ui/sheet_view.cpp
 )
 target_compile_features(harmonyrl_app PUBLIC cxx_std_23)
