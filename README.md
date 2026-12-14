@@ -206,13 +206,18 @@ with `harmonyrl_sheet_new`.
 
 ## Building
 
-CMake 3.28 or later, Git, and a compiler with C++23. CMake downloads the other dependencies.
+All systems need Git, CMake 3.28 or later, and a C++23 compiler. CMake downloads the other dependencies.
 
-| System | Compiler | Packages |
-|---|---|---|
-| Windows | Visual Studio 2026 (MSVC 14.52 or later) | none |
-| macOS 14 or later, Apple silicon | Xcode 26 | none |
-| Linux | GCC 14 or later | for the app, see below |
+| System | Needs |
+|---|---|
+| Windows | Visual Studio 2026 (MSVC 14.52), CMake 4.2 |
+| macOS, Apple silicon | Xcode 26.4 or its Command Line Tools |
+| Linux | GCC 14 |
+
+These are the oldest versions tested; older compilers support only parts of C++23.
+
+On Linux, the app also needs pkg-config and the development packages of libX11, libXrandr, libxcb-present, Fontconfig
+and D-Bus, and for Wayland windows those of Wayland, libxkbcommon and wayland-protocols 1.32.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHARMONYRL_BUILD_STANDALONE=ON -DHARMONYRL_BUILD_C_API=ON
@@ -223,15 +228,6 @@ cmake --build build --config Release --parallel
 |---|---|
 | `HARMONYRL_BUILD_STANDALONE` | the app, off by default |
 | `HARMONYRL_BUILD_C_API` | `harmonyrl_c`, off by default |
-
-On Ubuntu 24.04, install these packages and set `CC=gcc-14 CXX=g++-14` for the first `cmake` command, as the default
-compiler is older:
-
-```sh
-sudo apt install gcc-14 g++-14 cmake ninja-build git ca-certificates pkg-config \
-  libx11-dev libxrandr-dev libxcb-present-dev libfontconfig-dev libdbus-1-dev \
-  libwayland-dev libxkbcommon-dev wayland-protocols
-```
 
 `cmake --install build --component standalone --prefix <folder>` gathers the app and all it needs in 1 folder, and
 `--component c_api` does the same for the C API.

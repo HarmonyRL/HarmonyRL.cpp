@@ -205,13 +205,19 @@ int main(void) {
 
 ## 빌드
 
-CMake 3.28 이상, Git, C++23 컴파일러가 필요합니다. 나머지 의존성은 CMake가 내려받습니다.
+모든 시스템에 Git, CMake 3.28 이상, C++23 컴파일러가 필요합니다. 나머지 의존성은 CMake가 내려받습니다.
 
-| 시스템 | 컴파일러 | 패키지 |
-|---|---|---|
-| Windows | Visual Studio 2026 (MSVC 14.52 이상) | 없음 |
-| macOS 14 이상, Apple Silicon | Xcode 26 | 없음 |
-| Linux | GCC 14 이상 | 앱을 빌드할 때만, 아래 참고 |
+| 시스템 | 필요한 것 |
+|---|---|
+| Windows | Visual Studio 2026 (MSVC 14.52), CMake 4.2 |
+| macOS, Apple Silicon | Xcode 26.4 또는 그 Command Line Tools |
+| Linux | GCC 14 |
+
+시험해 본 가장 낮은 버전입니다. 더 오래된 컴파일러는 C++23을 일부만 지원합니다.
+
+Linux에서 앱을 빌드하려면 pkg-config와 libX11, libXrandr, libxcb-present, Fontconfig,
+D-Bus의 개발 패키지도 필요합니다. Wayland 창까지 쓰려면 Wayland, libxkbcommon, wayland-protocols 1.32의 개발 패키지를
+더합니다.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHARMONYRL_BUILD_STANDALONE=ON -DHARMONYRL_BUILD_C_API=ON
@@ -222,15 +228,6 @@ cmake --build build --config Release --parallel
 |---|---|
 | `HARMONYRL_BUILD_STANDALONE` | 앱. 기본은 꺼짐 |
 | `HARMONYRL_BUILD_C_API` | `harmonyrl_c`. 기본은 꺼짐 |
-
-Ubuntu 24.04에서는 다음 패키지를 설치하고, 기본 컴파일러가 더 오래된 버전이므로 첫 `cmake` 명령에
-`CC=gcc-14 CXX=g++-14`를 주세요.
-
-```sh
-sudo apt install gcc-14 g++-14 cmake ninja-build git ca-certificates pkg-config \
-  libx11-dev libxrandr-dev libxcb-present-dev libfontconfig-dev libdbus-1-dev \
-  libwayland-dev libxkbcommon-dev wayland-protocols
-```
 
 `cmake --install build --component standalone --prefix <폴더>`는 앱과 필요한 파일을 한 폴더에 모읍니다.
 `--component c_api`는 C API를 같은 방식으로 모읍니다.
