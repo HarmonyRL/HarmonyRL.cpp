@@ -2,15 +2,15 @@
 
 English | [한국어](README.ko.md)
 
-Chord progressions for a melody, in C++ and without Python. HarmonyRL reads a lead sheet from MusicXML or MIDI,
-writes chords under the melody, and can redraw only the bars you choose while keeping the rest.
+Chord progressions for a melody, in C++ and without Python. HarmonyRL reads a lead sheet from MusicXML or MIDI, writes
+chords for the melody, and can redraw only the bars you choose while keeping the rest.
 
 This repository runs the models of the Python library [HarmonyRL](https://github.com/HarmonyRL/HarmonyRL) on the CPU
-with [ONNX Runtime](https://onnxruntime.ai). It holds:
+with [ONNX Runtime](https://onnxruntime.ai). It provides:
 
 - a **desktop app** for Windows, macOS and Linux
 - a **C++ library**, `harmonyrl`
-- a **C API** over it as a shared library, `harmonyrl_c`, for other languages
+- a **C API**, `harmonyrl_c`, a shared library that other languages can call
 
 ## Models
 
@@ -20,33 +20,37 @@ with [ONNX Runtime](https://onnxruntime.ai). It holds:
 | [`CloudHolic/harmonyrl-smooth`](https://huggingface.co/CloudHolic/harmonyrl-smooth) | consonant, resolving progressions |
 | [`CloudHolic/harmonyrl-base`](https://huggingface.co/CloudHolic/harmonyrl-base) | close to the training data |
 
-The app downloads them itself. For the library, download the `onnx` folder of a model, here with the
-[Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli):
+The app can download the models for you. To use one with the library, download the `onnx` folder of its repository, for
+example with the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/guides/cli):
 
 ```sh
 hf download CloudHolic/harmonyrl-chromatic --include "onnx/*" --local-dir harmonyrl-chromatic
 ```
 
-The model folder to open is then `harmonyrl-chromatic/onnx`.
+The model folder to pass to the library is then `harmonyrl-chromatic/onnx`.
 
 ## App
 
 Download the `HarmonyRL` archive for your system from the
-[releases](https://github.com/HarmonyRL/HarmonyRL.cpp/releases) and unpack it. Keep the files of the folder together.
+[releases page](https://github.com/HarmonyRL/HarmonyRL.cpp/releases) and unpack it. The app needs the other files in its
+folder, so do not move the executable on its own.
 
-1. On the first start, download a model with a Hugging Face access token, or open a model folder you have.
+1. On the first start, the app asks for a model. Download one with a Hugging Face access token, or choose a model folder
+   you already have.
 2. Open a MusicXML or MIDI file, or drop it on the window.
-3. Press **Generate whole sheet**. To redraw only some bars, click or drag over them and press **Regenerate**.
-4. Click the candidates to compare them, and **Keep** one.
-5. **Save** writes MusicXML, and **Export MIDI** writes MIDI. Both hold the melody and chords only, without lyrics or
-   other parts of the file you opened.
+3. Press **Generate whole sheet** to write chords for the whole piece. To redraw only some bars, click or drag over them
+   and press **Regenerate**.
+4. Click the candidates to compare them, then press **Keep** to use the one you like.
+5. **Save** writes MusicXML and **Export MIDI** writes MIDI. The saved file has only the melody and chords, without the
+   lyrics or other instruments of the original.
 
-### Starting it
+### Running the app
 
-The app is not signed, so Windows and macOS stop it at first.
+The app is not signed, so Windows and macOS block it the first time.
 
 - **Windows**: in the SmartScreen window, choose **More info**, then **Run anyway**.
-- **macOS** (14 or later, Apple silicon): remove the download mark in Terminal, then start the app.
+- **macOS** (14 or later, Apple silicon): in Terminal, remove the quarantine attribute that macOS puts on downloaded
+  files, then start the app.
 
   ```sh
   cd HarmonyRL-v0.1.0-macos-arm64
@@ -54,13 +58,13 @@ The app is not signed, so Windows and macOS stop it at first.
   ./HarmonyRL
   ```
 
-- **Linux** (Ubuntu 24.04 or a system as new): the app needs a Vulkan driver, `libvulkan1` and `mesa-vulkan-drivers` on
-  Ubuntu or the driver of your GPU. Its file dialogs come from `xdg-desktop-portal`; without it, the app asks for paths
-  as text.
+- **Linux** (Ubuntu 24.04, or a distribution at least as recent): the app needs a Vulkan driver. On Ubuntu, install
+  `libvulkan1` and either `mesa-vulkan-drivers` or the driver from your GPU vendor. File dialogs need
+  `xdg-desktop-portal`; without it, you type file paths into the app instead.
 
 ## C++ library
 
-Add it to a CMake project:
+Add the library to your CMake project:
 
 ```cmake
 include(FetchContent)
@@ -73,7 +77,7 @@ FetchContent_MakeAvailable(harmonyrl)
 target_link_libraries(my_app PRIVATE harmonyrl::harmonyrl)
 ```
 
-On Windows, `onnxruntime.dll` must be next to your program:
+On Windows, `onnxruntime.dll` must be in the same folder as your executable. This copies it there on each build:
 
 ```cmake
 if(WIN32)
@@ -128,31 +132,32 @@ int main() {
 }
 ```
 
-Every function that can fail returns a `std::expected` with an `Error`. A lead sheet that already has chord symbols
-works the same way: read it, then pass `bars` to fill only those bars.
+Every function that can fail returns a `std::expected`, which holds an `Error` on failure. Lead sheets that already have
+chord symbols work the same way: read the file, then pass `bars` to rewrite only the chords of those bars.
 
-`HarmonyRL::harmonize` takes 1 `Melody` of up to 32 bars and needs no file. `harmonize_sheet` splits longer parts into
-overlapping 32-bar windows. Both block until they are done, so call them from a worker thread in a program with a
-window.
+`HarmonyRL::harmonize` works without files and takes a single `Melody` of up to 32 bars. `harmonize_sheet` handles longer
+pieces by splitting them into overlapping 32-bar windows. Both return only when generation is finished, so a program with
+a GUI should call them from a separate thread.
 
 ### Generation settings
 
-Each model ships its defaults in `generation_config.json`. The options of a call override them, and
-`model.generation_config` holds them for later calls.
+Each model comes with default settings in its `generation_config.json`. Options passed to a call apply to that call only.
+To change the defaults for all later calls, edit `model.generation_config`.
 
 | Setting | Meaning |
 |---|---|
-| `temperature` | Sampling temperature. Lower is safer, higher is more varied |
-| `pool` | When refilling bars between kept chords, drafts drawn per candidate; the chords after the bars weigh which drafts are returned |
-| `max_duplicates` | Repeated draws allowed before the search for distinct candidates stops |
+| `temperature` | Sampling temperature. Lower values give safer chords, higher values more varied ones |
+| `pool` | Number of drafts drawn per candidate when only some bars are redrawn. Drafts that lead well into the chords after them are more likely to be chosen |
+| `max_duplicates` | Number of repeated results after which the search for different candidates stops |
 
-The candidates always differ, so a call can return fewer than `candidates` (at most 16). `seed` makes a call
-reproducible on the same machine, but does not give the results of the Python library.
+Candidates are always different from each other, so you may get fewer than the number you ask for in `candidates` (at
+most 16). With the same `seed`, a call gives the same results on the same machine, but not the same results as the
+Python library.
 
 ## C API
 
-The `harmonyrl_c` archives in the [releases](https://github.com/HarmonyRL/HarmonyRL.cpp/releases) hold the header, the
-shared library and ONNX Runtime, which must stay next to each other.
+The `harmonyrl_c` archives on the [releases page](https://github.com/HarmonyRL/HarmonyRL.cpp/releases) contain the header,
+the shared library and ONNX Runtime. Keep the 2 libraries in the same folder.
 
 ```c
 #include <stdio.h>
@@ -185,57 +190,64 @@ int main(void) {
 }
 ```
 
-[`harmonyrl.h`](include/harmonyrl/harmonyrl.h) documents every function. Sheets can also be made from arrays of notes
-with `harmonyrl_sheet_new`.
+Every function is documented in [`harmonyrl.h`](include/harmonyrl/harmonyrl.h). Instead of reading a file, you can also
+build a sheet from an array of notes with `harmonyrl_sheet_new`.
 
-## Files
+## File formats
 
 | Format | Read | Write |
 |---|---|---|
 | MusicXML (`.musicxml`, `.xml`) | melody and chord symbols | melody and chord symbols |
 | MIDI (`.mid`, `.midi`) | melody | melody and chords |
 
-- A score splits into parts at time signature changes and, in MusicXML, at rehearsal marks. Bar numbers in `bars` count
-  across all parts.
-- The most melody-like part (MusicXML) or track (MIDI) is read, unless `ReadOptions::part` picks another.
-- The whole piece gets 1 key, from its key signature and notes. Set `ReadOptions::key` when the key signature does not
-  match the music.
-- Chord symbols the model cannot spell exactly are approximated; their bars are listed in `SheetImport::approximated`.
-  Repeats are read as written, not expanded, and reported in `SheetImport::warnings`.
-- To refine chords over several sessions, write MusicXML and read it back. MIDI output keeps the chords only as notes.
+- A piece is split into sections (`SheetPart`) wherever the time signature changes and, in MusicXML, at rehearsal marks.
+  The bar numbers in `bars` start at 0 and count through the whole piece, across sections.
+- The melody is taken from the part (MusicXML) or track (MIDI) that looks most like one. Set `ReadOptions::part` to
+  choose it yourself.
+- The whole piece gets a single key, estimated from the key signature and the notes. If the key signature does not match
+  the music, set `ReadOptions::key`.
+- Chord symbols that the model cannot represent are replaced with the closest chord, and their bars are listed in
+  `SheetImport::approximated`. Repeats are not expanded; `SheetImport::warnings` tells you when a file has them.
+- To refine chords over several sessions, save as MusicXML and open that file again. Chords saved as MIDI cannot be read
+  back.
 
 ## Building
 
-All systems need Git, CMake 3.28 or later, and a C++23 compiler. CMake downloads the other dependencies.
+You need Git, CMake 3.28 or later, and a C++23 compiler. CMake downloads the other dependencies.
 
-| System | Needs |
+| System | Requirements |
 |---|---|
 | Windows | Visual Studio 2026 (MSVC 14.52), CMake 4.2 |
 | macOS, Apple silicon | Xcode 26.4 or its Command Line Tools |
 | Linux | GCC 14 |
 
-These are the oldest versions tested; older compilers support only parts of C++23.
+These are the oldest versions we have built with. Older compilers support only parts of C++23 and may fail.
 
-On Linux, the app also needs pkg-config and the development packages of libX11, libXrandr, libxcb-present, Fontconfig
-and D-Bus, and for Wayland windows those of Wayland, libxkbcommon and wayland-protocols 1.32.
+To build the app on Linux, you also need pkg-config and the development packages of:
+
+- libX11, libXrandr, libxcb-present, Fontconfig and D-Bus
+- for native Wayland windows: Wayland, libxkbcommon and wayland-protocols 1.32 or later
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DHARMONYRL_BUILD_STANDALONE=ON -DHARMONYRL_BUILD_C_API=ON
 cmake --build build --config Release --parallel
 ```
 
-| Option | Builds |
-|---|---|
-| `HARMONYRL_BUILD_STANDALONE` | the app, off by default |
-| `HARMONYRL_BUILD_C_API` | `harmonyrl_c`, off by default |
+| Option | Builds | Default |
+|---|---|---|
+| `HARMONYRL_BUILD_STANDALONE` | the app | `OFF` |
+| `HARMONYRL_BUILD_C_API` | the C API | `OFF` |
 
-`cmake --install build --component standalone --prefix <folder>` gathers the app and all it needs in 1 folder, and
-`--component c_api` does the same for the C API.
+To collect the app and everything it needs in one folder, install the `standalone` component, or `c_api` for the C API:
 
-### Exporting the models
+```sh
+cmake --install build --component standalone --prefix <folder>
+```
 
-The ONNX files of the models come from [`tools/export`](tools/export), a Python project for
-[uv](https://docs.astral.sh/uv/). It also exports a model folder of your own, trained with the same network:
+### Exporting models
+
+The ONNX files were made with [`tools/export`](tools/export), a Python project that runs with
+[uv](https://docs.astral.sh/uv/). You can also use it to export a model you trained yourself with the same architecture.
 
 ```sh
 cd tools/export
@@ -244,18 +256,19 @@ uv run export.py CloudHolic/harmonyrl-smooth <output folder>
 
 ## Limitations
 
-- One call to `harmonize` covers up to 32 bars, and the windows of `harmonize_sheet` do not see each other beyond their
-  overlap, so song-level structure such as repeated verses is not modeled.
-- A new chord can sound abrupt against the kept chords around it. Redraw, or ask for more candidates.
-- The model reads the whole melody before it writes a chord, so it cannot follow a live performance.
+- `harmonize` handles up to 32 bars at a time. When `harmonize_sheet` splits a longer piece, each window sees the others
+  only where they overlap, so structure across the whole song, such as repeated verses, is not taken into account.
+- When only some bars are redrawn, the new chords may not connect smoothly with the ones around them. Try again, or ask
+  for more candidates.
+- The model has to read the whole melody before it can write chords, so it cannot accompany a live performance.
 
 ## License
 
-The code is MIT licensed. The app also contains work under other licenses, such as the LGPL-licensed
-[Verovio](https://www.verovio.org) as a separate shared library;
-[`THIRD_PARTY_NOTICES.txt`](apps/standalone/THIRD_PARTY_NOTICES.txt) lists them.
+The source code is MIT licensed. The app also includes components under other licenses, such as
+[Verovio](https://www.verovio.org), a separate shared library under the LGPL. The full list is in
+[`THIRD_PARTY_NOTICES.txt`](apps/standalone/THIRD_PARTY_NOTICES.txt).
 
-The model weights are not part of this repository. They are CC BY-NC-SA 3.0, following their training data:
+The model weights are not part of this repository. They are licensed CC BY-NC-SA 3.0, following their training data:
 [Hooktheory](https://www.hooktheory.com) melodies and chords as released with
 [Sheet Sage](https://github.com/chrisdonahue/sheetsage) (Donahue, Thickstun, Liang,
 "[Melody Transcription via Generative Pre-Training](https://arxiv.org/abs/2212.01884)", ISMIR 2022).
