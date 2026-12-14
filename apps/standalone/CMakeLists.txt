@@ -110,12 +110,13 @@ block()
 endblock()
 
 set(font_dir ${CMAKE_CURRENT_BINARY_DIR}/fonts)
-set(font_url https://raw.githubusercontent.com/google/fonts/b38c5c93af322c45f633e17ac440ec1e6c94d489/ofl/notosanskr)
-file(DOWNLOAD ${font_url}/NotoSansKR%5Bwght%5D.ttf ${font_dir}/NotoSansKR.ttf
-	EXPECTED_HASH SHA256=194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252
+set(font_url https://raw.githubusercontent.com/notofonts/noto-cjk/523d033d6cb47f4a80c58a35753646f5c3608a78)
+# Not the variable font, which Visage draws in its thinnest weight.
+file(DOWNLOAD ${font_url}/Sans/SubsetOTF/KR/NotoSansKR-Regular.otf ${font_dir}/NotoSansKR.otf
+	EXPECTED_HASH SHA256=69975a0ac8472717870aefeab0a4d52739308d90856b9955313b2ad5e0148d68
 )
-file(DOWNLOAD ${font_url}/OFL.txt ${font_dir}/OFL.txt
-	EXPECTED_HASH SHA256=1c05c68c34f9708415aada51f17e1b0092d2cea709bf4a94cd38114f9e73d7d9
+file(DOWNLOAD ${font_url}/LICENSE ${font_dir}/OFL.txt
+	EXPECTED_HASH SHA256=6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2
 )
 
 add_library(harmonyrl_app STATIC
@@ -181,7 +182,7 @@ add_custom_command(TARGET harmonyrl_standalone POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${verovio_data}/text ${app_dir}/resources/verovio/text
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different -t ${app_dir}/resources/verovio
 		${verovio_data}/Bravura.xml ${verovio_data}/Bravura.css ${verovio_data}/Leipzig.xml ${verovio_data}/Leipzig.css
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different -t ${app_dir}/resources ${font_dir}/NotoSansKR.ttf ${font_dir}/OFL.txt
+	COMMAND ${CMAKE_COMMAND} -E copy_if_different -t ${app_dir}/resources ${font_dir}/NotoSansKR.otf ${font_dir}/OFL.txt
 	# Empty where the loader finds shared libraries by RPATH.
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different -t ${app_dir} $<TARGET_RUNTIME_DLLS:harmonyrl_standalone>
 	COMMAND_EXPAND_LISTS

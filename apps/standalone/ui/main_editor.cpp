@@ -64,7 +64,7 @@ Expected<std::unique_ptr<MainEditor>> MainEditor::create(const std::filesystem::
 	if (!engraver)
 		return std::unexpected(engraver.error());
 
-	auto font = load_font(resources / "NotoSansKR.ttf");
+	auto font = load_font(resources / "NotoSansKR.otf");
 	if (!font)
 		return std::unexpected(font.error());
 
@@ -374,7 +374,10 @@ void MainEditor::download(std::string name, std::string token) {
 			if (auto& result = **downloaded; !result)
 				setup_.set_status(result.error());
 			else {
-				setup_.setVisible(false);
+				// The box stays open for the other models.
+				setup_.set_status(
+					utf8(result->filename()) + " is downloaded. Download another model, or close this box to start."
+				);
 				load_model(std::move(*result));
 			}
 

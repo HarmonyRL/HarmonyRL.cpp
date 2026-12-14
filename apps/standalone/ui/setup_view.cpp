@@ -1,6 +1,5 @@
 #include "ui/setup_view.hpp"
 
-#include <array>
 #include <format>
 #include <string_view>
 #include <system_error>
@@ -43,6 +42,7 @@ constexpr unsigned TEXT = 0xff202124;
 constexpr unsigned MUTED = 0xff5f6368;
 constexpr unsigned CHOSEN = 0xffe8f0fe;
 constexpr unsigned ACCENT = 0xff1a73e8;
+constexpr unsigned DONE = 0xff188038;
 
 /// What each of `MODEL_NAMES` writes.
 constexpr std::array<std::string_view, MODEL_NAMES.size()> STYLES{
@@ -127,6 +127,7 @@ void SetupView::set_downloading(bool downloading) {
 	downloading_ = downloading;
 	close_.setText(downloading ? "Cancel" : "Close");
 	close_.redraw();
+	show_choice();
 }
 
 void SetupView::resized() {
@@ -173,8 +174,8 @@ void SetupView::draw(visage::Canvas& canvas) {
 	canvas.text("Download from Hugging Face", font_, visage::Font::kLeft, right, heading_y, INNER_WIDTH, HEADING);
 	canvas.setColor(MUTED);
 	canvas.text(
-		"It holds config.json and the ONNX files.", font_, visage::Font::kLeft, folder_x, heading_y + HEADING,
-		FOLDER_WIDTH, LINE
+		"With config.json and the ONNX files.", font_, visage::Font::kLeft, folder_x, heading_y + HEADING, FOLDER_WIDTH,
+		LINE
 	);
 
 	for (std::size_t i = 0; i < MODEL_NAMES.size(); i++) {
@@ -191,6 +192,10 @@ void SetupView::draw(visage::Canvas& canvas) {
 			std::format("harmonyrl-{}", MODEL_NAMES[i]), font_, visage::Font::kLeft, right + 12, top + 4,
 			INNER_WIDTH - 24, LINE
 		);
+		if (downloaded_[i]) {
+			canvas.setColor(DONE);
+			canvas.text("\u2713 Downloaded", font_, visage::Font::kRight, right + 12, top + 4, INNER_WIDTH - 24, LINE);
+		}
 		canvas.setColor(MUTED);
 		canvas.text(
 			std::string{STYLES[i]}, font_, visage::Font::kLeft, right + 12, top + 4 + LINE, INNER_WIDTH - 24, LINE
@@ -254,15 +259,13 @@ void SetupView::show_choice() {
 		return redraw();
 	}
 
-	std::error_code error;
-	const auto there = std::filesystem::exists(model_folder(*models_dir_, MODEL_NAMES[chosen_]), error);
+	for (std::size_t i = 0; i < MODEL_NAMES.size(); i++) {
+		std::error_code error;
+		downloaded_[i] = std::filesystem::exists(model_folder(*models_dir_, MODEL_NAMES[i]), error);
+	}
 
-	download_.setText(there ? "Download again" : "Download");
-	note_.setText(
-		std::format(
-			"Saved to {}{}", utf8(*models_dir_), there ? ", which has it already; downloading again replaces it" : ""
-		)
-	);
+	download_.setText(downloaded_[chosen_] ? "Download again" : "Download");
+	note_.setText("Saved to " + utf8(*models_dir_));
 	redraw();
 }
 

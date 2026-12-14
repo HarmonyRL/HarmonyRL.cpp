@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
@@ -27,7 +28,7 @@ public:
 	void show_progress(const Progress& progress);
 	/// Lets a folder be chosen and a download start.
 	void allow(bool idle);
-	/// Turns Close into Cancel while a download goes on.
+	/// Turns Close into Cancel while a download goes on, and marks the model downloaded after it.
 	void set_downloading(bool downloading);
 
 	void resized() override;
@@ -46,7 +47,7 @@ private:
 	/// Left of the download half of the box.
 	float download_x() const;
 	float choice_y(std::size_t index) const;
-	/// Brings the download button and the note under the token up to date with the model chosen.
+	/// Brings the marks of the models downloaded, the download button and the note under the token up to date.
 	void show_choice();
 	/// Hides the box, or stops the download if one goes on.
 	void dismiss();
@@ -55,6 +56,7 @@ private:
 	visage::Font title_font_;
 	Expected<std::filesystem::path> models_dir_;
 	std::size_t chosen_ = 0;
+	std::array<bool, MODEL_NAMES.size()> downloaded_{};
 	std::optional<float> done_;
 	bool idle_ = true;
 	bool downloading_ = false;
