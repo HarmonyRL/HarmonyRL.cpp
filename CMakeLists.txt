@@ -5,6 +5,12 @@ if(MSVC)
 	add_compile_options(/utf-8)
 endif()
 
+option(HARMONYRL_BUILD_C_API "Build the C API as a shared library" OFF)
+if(HARMONYRL_BUILD_C_API)
+	# Every static library goes into the shared one.
+	set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
+
 include(FetchContent)
 
 FetchContent_Declare(nlohmann_json
@@ -15,8 +21,8 @@ FetchContent_Declare(nlohmann_json
 FetchContent_MakeAvailable(nlohmann_json)
 
 FetchContent_Declare(mx
-	URL https://github.com/webern/mx/archive/refs/tags/v0.7.4.tar.gz
-	URL_HASH SHA256=a2c4fc6856f87728d59a1e234b079f45ae304988871e6976f4695286606e25f3
+	URL https://github.com/webern/mx/archive/refs/tags/v0.7.6.tar.gz
+	URL_HASH SHA256=fef6461e8da10be6202c66c2e83c96c03fa2b05fd6c8e8dcf73455204e5a0496
 	EXCLUDE_FROM_ALL
 )
 FetchContent_MakeAvailable(mx)
@@ -72,6 +78,31 @@ if(MSVC)
 	target_compile_options(harmonyrl PRIVATE /W4)
 else()
 	target_compile_options(harmonyrl PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(HARMONYRL_BUILD_C_API)
+	add_library(harmonyrl_c SHARED src/c_api.cpp)
+	add_library(harmonyrl::harmonyrl_c ALIAS harmonyrl_c)
+
+	set_target_properties(harmonyrl_c PROPERTIES CXX_EXTENSIONS OFF CXX_SCAN_FOR_MODULES OFF)
+	target_include_directories(harmonyrl_c
+		PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include
+		PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src
+	)
+	target_link_libraries(harmonyrl_c PRIVATE harmonyrl)
+	target_compile_options(harmonyrl_c PRIVATE $<TARGET_PROPERTY:harmonyrl,COMPILE_OPTIONS>)
+
+	# Only the C functions are exported, not those of the static libraries inside.
+	if(WIN32)
+		add_custom_command(TARGET harmonyrl_c POST_BUILD
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different -t $<TARGET_FILE_DIR:harmonyrl_c> $<TARGET_RUNTIME_DLLS:harmonyrl_c>
+			COMMAND_EXPAND_LISTS
+		)
+	elseif(APPLE)
+		target_link_options(harmonyrl_c PRIVATE "LINKER:-exported_symbol,_harmonyrl_*")
+	else()
+		target_link_options(harmonyrl_c PRIVATE "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cmake/harmonyrl_c.map")
+	endif()
 endif()
 
 option(HARMONYRL_BUILD_STANDALONE "Build the standalone app" OFF)
