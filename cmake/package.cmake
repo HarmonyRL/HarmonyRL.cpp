@@ -23,9 +23,9 @@ function(install_library_parts component directory)
 	endif()
 
 	if(onnxruntime_native AND WIN32)
-	  install(PROGRAMS ${onnxruntime_native}/onnxruntime.dll DESTINATION ${directory} COMPONENT ${component})
+		install(PROGRAMS ${onnxruntime_native}/onnxruntime.dll DESTINATION ${directory} COMPONENT ${component})
 	elseif(onnxruntime_native)
-	  install(PROGRAMS ${onnxruntime_native}/${onnxruntime_file}
+		install(PROGRAMS ${onnxruntime_native}/${onnxruntime_file}
 			DESTINATION ${directory}
 			RENAME ${onnxruntime_soname}
 			COMPONENT ${component}

@@ -107,7 +107,7 @@ if(HARMONYRL_BUILD_C_API)
 
 	set_target_properties(harmonyrl_c PROPERTIES INSTALL_RPATH ${package_rpath})
 	install(TARGETS harmonyrl_c
-	  COMPONENT c_api
+		COMPONENT c_api
 		RUNTIME DESTINATION bin
 		LIBRARY DESTINATION lib
 		ARCHIVE DESTINATION lib

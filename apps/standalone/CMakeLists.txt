@@ -199,14 +199,14 @@ else()
 endif()
 
 foreach(dependency visage freetype nfd curl)
-  FetchContent_GetProperties(${dependency})
+	FetchContent_GetProperties(${dependency})
 endforeach()
 
 set_target_properties(harmonyrl_standalone PROPERTIES INSTALL_RPATH ${package_rpath})
 install(TARGETS harmonyrl_standalone RUNTIME DESTINATION . COMPONENT standalone)
 install(TARGETS verovio
-  RUNTIME DESTINATION . COMPONENT standalone
-  LIBRARY DESTINATION . COMPONENT standalone
+	RUNTIME DESTINATION . COMPONENT standalone
+	LIBRARY DESTINATION . COMPONENT standalone
 )
 install(DIRECTORY ${app_dir}/resources DESTINATION . COMPONENT standalone)
 install(FILES THIRD_PARTY_NOTICES.txt DESTINATION . COMPONENT standalone)
