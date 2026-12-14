@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
@@ -24,6 +25,7 @@
 #include "ui/panel.hpp"
 #include "ui/path_prompt.hpp"
 #include "ui/save_prompt.hpp"
+#include "ui/setup_view.hpp"
 #include "ui/sheet_view.hpp"
 
 namespace harmonyrl::standalone {
@@ -33,6 +35,8 @@ class MainEditor : public visage::ApplicationWindow {
 public:
 	/// An editor with the font and Verovio data in `resources`.
 	static Expected<std::unique_ptr<MainEditor>> create(const std::filesystem::path& resources);
+	/// Stops a download that goes on.
+	~MainEditor() override;
 
 	/// Reads `file` and shows its lead sheet, or says in the message line why it cannot.
 	void open(const std::filesystem::path& file);
@@ -70,6 +74,8 @@ private:
 	void show_chords();
 
 	void add_model();
+	/// Downloads the model `name` with `token` on the worker, then loads it.
+	void download(std::string name, std::string token);
 	/// Loads the model in `folder` on the worker, and adds it to the settings once it loads.
 	void load_model(std::filesystem::path folder);
 	void show_model_state();
@@ -98,9 +104,12 @@ private:
 	Settings settings_;
 	std::optional<Model> model_;
 	Panel panel_;
+	SetupView setup_;
 	PathPrompt prompt_;
 	SavePrompt save_prompt_;
 	bool closing_ = false;
+	/// Read by the worker, to stop a download.
+	std::atomic<bool> stop_download_ = false;
 	// Last, so that it waits for its job before the rest goes.
 	Worker worker_;
 };

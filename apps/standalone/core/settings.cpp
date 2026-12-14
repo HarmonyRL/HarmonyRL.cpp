@@ -1,5 +1,6 @@
 #include "core/settings.hpp"
 
+#include <cstdlib>
 #include <expected>
 #include <fstream>
 #include <ios>
@@ -11,11 +12,11 @@
 
 #include "core/paths.hpp"
 
-// MSVC warns of std::getenv, so Windows asks Visage, which asks the shell.
+// MSVC warns of std::getenv, so Windows asks Visage, which asks the shell, and _wdupenv_s.
 #if defined(_WIN32)
+#include <cstddef>
+
 #include <visage/utils.h>
-#else
-#include <cstdlib>
 #endif
 
 namespace harmonyrl::standalone {
@@ -52,6 +53,33 @@ Expected<std::filesystem::path> config_dir() {
 
 	if (folder.empty())
 		return std::unexpected("Cannot find the folder for settings");
+
+	return folder;
+}
+
+Expected<std::filesystem::path> models_dir() {
+#if defined(_WIN32)
+	wchar_t* value = nullptr;
+	std::size_t size = 0;
+	std::filesystem::path base;
+	if (_wdupenv_s(&value, &size, L"LOCALAPPDATA") == 0 && value)
+		base = value;
+	std::free(value);
+
+	const auto folder = base.is_absolute() ? base / "HarmonyRL" / "models" : std::filesystem::path{};
+#elif defined(__APPLE__)
+	const auto home = folder_of("HOME");
+	const auto folder = home.empty() ? home : home / "Library" / "Application Support" / "HarmonyRL" / "models";
+#else
+	auto base = folder_of("XDG_DATA_HOME");
+	if (const auto home = folder_of("HOME"); base.empty() && !home.empty())
+		base = home / ".local" / "share";
+
+	const auto folder = base.empty() ? base : base / "harmonyrl" / "models";
+#endif
+
+	if (folder.empty())
+		return std::unexpected("Cannot find the folder for models");
 
 	return folder;
 }

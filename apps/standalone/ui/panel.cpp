@@ -72,10 +72,12 @@ std::string bars_name(const BarRange& bars) {
 
 Panel::Panel(const visage::Font& font)
 	: font_(font), model_button_("No model", font), add_button_("Add model folder\u2026", font),
-	  regenerate_button_("Regenerate bars", font), generate_button_("Generate whole sheet", font), list_(font),
-	  discard_button_("Discard", font), keep_button_("Keep", font) {
+	  download_button_("Download\u2026", font), regenerate_button_("Regenerate bars", font),
+	  generate_button_("Generate whole sheet", font), list_(font), discard_button_("Discard", font),
+	  keep_button_("Keep", font) {
 	model_button_.onToggle() = [this](visage::Button*, bool) { show_models(); };
 	add_button_.onToggle() = [this](visage::Button*, bool) { on_add_model(); };
+	download_button_.onToggle() = [this](visage::Button*, bool) { on_download(); };
 	regenerate_button_.onToggle() = [this](visage::Button*, bool) { on_regenerate(); };
 	generate_button_.onToggle() = [this](visage::Button*, bool) { on_generate(); };
 	list_.on_choose = [this](std::size_t index) { on_candidate(index); };
@@ -83,7 +85,7 @@ Panel::Panel(const visage::Font& font)
 	keep_button_.onToggle() = [this](visage::Button*, bool) { on_keep(); };
 	keep_button_.setActionButton();
 
-	for (auto* button : {&model_button_, &add_button_, &regenerate_button_, &generate_button_}) {
+	for (auto* button : {&model_button_, &add_button_, &download_button_, &regenerate_button_, &generate_button_}) {
 		button->drawBorderWhenInactive(true);
 		addChild(button);
 	}
@@ -148,6 +150,7 @@ void Panel::allow(bool models, bool generation) {
 	can_generate_ = generation;
 	set_active(model_button_, models && !names_.empty());
 	set_active(add_button_, models);
+	set_active(download_button_, models);
 	set_active(generate_button_, generation);
 	set_active(regenerate_button_, generation && bars_);
 }
@@ -177,8 +180,9 @@ void Panel::resized() {
 
 	model_button_.setBounds(x, PADDING + HEADING, w, ROW);
 	add_button_.setBounds(x, model_button_.bottom() + ROW + GAP, w, ROW);
+	download_button_.setBounds(x, add_button_.bottom() + GAP, w, ROW);
 
-	auto y = add_button_.bottom() + PADDING + HEADING;
+	auto y = download_button_.bottom() + PADDING + HEADING;
 	for (auto* field : {&temperature_, &candidates_, &seed_}) {
 		field->setBounds(x + LABEL, y, w - LABEL, ROW);
 		y = field->bottom() + GAP;

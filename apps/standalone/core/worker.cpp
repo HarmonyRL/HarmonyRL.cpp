@@ -30,4 +30,11 @@ void Worker::run(std::function<void()> job, std::function<void()> done) {
 	}};
 }
 
+void Worker::post(std::function<void()> update) {
+	visage::runOnEventThread([update = std::move(update), alive = std::weak_ptr{alive_}] {
+		if (!alive.expired())
+			update();
+	});
+}
+
 } // namespace harmonyrl::standalone

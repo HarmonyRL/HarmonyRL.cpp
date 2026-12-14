@@ -18,6 +18,10 @@ struct Settings {
 /// `$XDG_CONFIG_HOME/harmonyrl` (`~/.config/harmonyrl` without it).
 Expected<std::filesystem::path> config_dir();
 
+/// Folder of downloaded models: `%LOCALAPPDATA%/HarmonyRL/models`, `~/Library/Application Support/HarmonyRL/models`, or
+/// `$XDG_DATA_HOME/harmonyrl/models` (`~/.local/share/harmonyrl/models` without it).
+Expected<std::filesystem::path> models_dir();
+
 /// The saved settings, empty if none were saved yet.
 Expected<Settings> load_settings();
 

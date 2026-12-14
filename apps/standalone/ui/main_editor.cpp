@@ -1,6 +1,7 @@
 #include "ui/main_editor.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <expected>
 #include <format>
 #include <fstream>
@@ -14,6 +15,7 @@
 #include <harmonyrl/sheet.hpp>
 #include <visage/utils.h>
 
+#include "core/download.hpp"
 #include "core/labels.hpp"
 #include "core/paths.hpp"
 
@@ -27,6 +29,8 @@ constexpr float PADDING = 8;
 constexpr float BUTTON_HEIGHT = 28;
 constexpr float MESSAGE_ROW = 22;
 constexpr std::size_t MESSAGE_ROWS = 4;
+/// Between updates of a download, which curl reports many times a second.
+constexpr auto PROGRESS_INTERVAL = std::chrono::milliseconds{100};
 
 constexpr unsigned BACKGROUND = 0xffffffff;
 constexpr unsigned BAR = 0xfff1f3f4;
@@ -69,7 +73,7 @@ Expected<std::unique_ptr<MainEditor>> MainEditor::create(const std::filesystem::
 
 MainEditor::MainEditor(Engraver engraver, visage::Font font)
 	: engraver_(std::move(engraver)), font_(font), open_button_("Open", font), save_button_("Save", font),
-	  export_button_("Export MIDI", font), sheet_(font), panel_(font), prompt_(font), save_prompt_(font) {
+	  export_button_("Export MIDI", font), sheet_(font), panel_(font), setup_(font), prompt_(font), save_prompt_(font) {
 	setTitle("HarmonyRL");
 	// Takes the keys that no text field does.
 	setAcceptsKeystrokes(true);
@@ -87,16 +91,23 @@ MainEditor::MainEditor(Engraver engraver, visage::Font font)
 	addChild(scroll_);
 	scroll_.addScrolledChild(sheet_);
 	addChild(panel_);
+	addChild(setup_, false);
 	addChild(prompt_, false);
 	addChild(save_prompt_, false);
 
 	panel_.on_model = [this](std::size_t index) { load_model(settings_.models[index]); };
 	panel_.on_add_model = [this] { add_model(); };
+	panel_.on_download = [this] { setup_.show(models_dir()); };
 	panel_.on_generate = [this] { generate({}); };
 	panel_.on_regenerate = [this] { generate(sheet_.selection()); };
 	panel_.on_candidate = [this](std::size_t index) { show_candidate(index); };
 	panel_.on_keep = [this] { keep_candidate(); };
 	panel_.on_discard = [this] { discard_candidates(); };
+
+	setup_.on_folder = [this] { add_model(); };
+	setup_.on_download = [this](std::string name, std::string token) { download(std::move(name), std::move(token)); };
+	setup_.on_cancel = [this] { stop_download_ = true; };
+
 	sheet_.on_selection = [this](const auto& bars) { panel_.set_selection(bars); };
 
 	if (auto loaded = load_settings())
@@ -107,6 +118,12 @@ MainEditor::MainEditor(Engraver engraver, visage::Font font)
 	show_model_state();
 	if (settings_.last_model)
 		load_model(*settings_.last_model);
+	if (settings_.models.empty())
+		setup_.show(models_dir());
+}
+
+MainEditor::~MainEditor() {
+	stop_download_ = true;
 }
 
 void MainEditor::open(const std::filesystem::path& file) {
@@ -146,6 +163,7 @@ void MainEditor::resized() {
 	scroll_.setBounds(0, TOOLBAR, sheet_width, height() - TOOLBAR - messages);
 	sheet_.setBounds(0, 0, sheet_width, sheet_.height_for(sheet_width));
 	panel_.setBounds(sheet_width, TOOLBAR, Panel::WIDTH, height() - TOOLBAR - messages);
+	setup_.setBounds(0, 0, width(), height());
 	prompt_.setBounds(0, 0, width(), height());
 	save_prompt_.setBounds(0, 0, width(), height());
 
@@ -183,7 +201,7 @@ void MainEditor::draw(visage::Canvas& canvas) {
 }
 
 void MainEditor::dropFiles(const std::vector<std::string>& paths) {
-	if (prompt_.isVisible() || save_prompt_.isVisible() || worker_.busy())
+	if (setup_.isVisible() || prompt_.isVisible() || save_prompt_.isVisible() || worker_.busy())
 		return;
 
 	without_changes([this, file = path_of(paths.front())] { open(file); });
@@ -321,8 +339,49 @@ void MainEditor::show_chords() {
 
 void MainEditor::add_model() {
 	with_path(folder_dialog(native_window()), "Path of the model folder", {}, false, [this](auto folder) {
+		setup_.setVisible(false);
 		load_model(std::move(folder));
 	});
+}
+
+void MainEditor::download(std::string name, std::string token) {
+	auto folder = models_dir();
+	if (!folder)
+		return setup_.set_status(folder.error());
+
+	stop_download_ = false;
+	setup_.set_downloading(true);
+	setup_.set_status("Connecting to Hugging Face\u2026");
+
+	auto downloaded = std::make_shared<std::optional<Expected<std::filesystem::path>>>();
+	worker_.run(
+		[this, name = std::move(name), token = std::move(token), folder = std::move(*folder), downloaded] {
+			auto shown = std::chrono::steady_clock::time_point{};
+			downloaded->emplace(download_model(name, token, folder, [&](const Progress& progress) {
+				// Before any bytes come, the status still says it connects.
+				if (const auto now = std::chrono::steady_clock::now();
+					progress.received > 0 && now - shown >= PROGRESS_INTERVAL) {
+					shown = now;
+					worker_.post([this, progress] { setup_.show_progress(progress); });
+				}
+
+				return !stop_download_;
+			}));
+		},
+		[this, downloaded] {
+			setup_.set_downloading(false);
+
+			if (auto& result = **downloaded; !result)
+				setup_.set_status(result.error());
+			else {
+				setup_.setVisible(false);
+				load_model(std::move(*result));
+			}
+
+			update_controls();
+		}
+	);
+	update_controls();
 }
 
 void MainEditor::load_model(std::filesystem::path folder) {
@@ -365,7 +424,7 @@ void MainEditor::show_model_state() {
 	if (model_)
 		panel_.set_status("Ready");
 	else
-		panel_.set_status(settings_.models.empty() ? "Add a folder with a model to start" : "No model loaded");
+		panel_.set_status(settings_.models.empty() ? "Add or download a model to start" : "No model loaded");
 
 	update_controls();
 }
@@ -379,6 +438,7 @@ void MainEditor::update_controls() {
 	set_active(save_button_, savable);
 	set_active(export_button_, savable);
 	panel_.allow(idle, idle && document_ && model_);
+	setup_.allow(idle);
 
 	if (document_)
 		setTitle(

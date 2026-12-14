@@ -1,6 +1,7 @@
 #include "core/labels.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <format>
 
 #include <harmonyrl/chord.hpp>
@@ -86,6 +87,17 @@ std::vector<std::string> candidate_names(const Document& document, const std::op
 		);
 
 	return names;
+}
+
+std::string progress_of(const Progress& progress) {
+	const auto megabytes = [](std::uint64_t bytes) { return static_cast<double>(bytes) / 1e6; };
+
+	if (progress.total == 0)
+		return std::format("Downloading {}: {:.1f} MB", progress.file, megabytes(progress.received));
+
+	return std::format(
+		"Downloading {}: {:.1f} of {:.1f} MB", progress.file, megabytes(progress.received), megabytes(progress.total)
+	);
 }
 
 } // namespace harmonyrl::standalone

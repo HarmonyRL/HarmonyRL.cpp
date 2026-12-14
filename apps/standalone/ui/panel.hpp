@@ -44,6 +44,7 @@ public:
 	/// Called with the index of the model chosen in the list.
 	std::function<void(std::size_t)> on_model;
 	std::function<void()> on_add_model;
+	std::function<void()> on_download;
 	std::function<void()> on_generate;
 	std::function<void()> on_regenerate;
 	/// Called with the index of the candidate chosen in the list.
@@ -61,6 +62,7 @@ private:
 	bool can_generate_ = false;
 	visage::UiButton model_button_;
 	visage::UiButton add_button_;
+	visage::UiButton download_button_;
 	visage::TextEditor temperature_;
 	visage::TextEditor candidates_;
 	visage::TextEditor seed_;

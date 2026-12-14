@@ -42,6 +42,73 @@ block()
 	FetchContent_MakeAvailable(nfd)
 endblock()
 
+if(NOT WIN32)
+	FetchContent_Declare(mbedtls
+		URL https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-4.3.0/mbedtls-4.3.0.tar.bz2
+		URL_HASH SHA256=1c87cba094cb40f097ebe0eba440a74939b71dab4e1d0d566bc90749ff381d18
+		EXCLUDE_FROM_ALL
+	)
+	block(PROPAGATE mbedtls_SOURCE_DIR)
+		set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+		set(ENABLE_PROGRAMS OFF)
+		set(ENABLE_TESTING OFF)
+		# Warnings of newer compilers must not stop the build.
+		set(MBEDTLS_FATAL_WARNINGS OFF)
+		set(CMAKE_EXPORT_COMPILE_COMMANDS OFF)
+		FetchContent_MakeAvailable(mbedtls)
+	endblock()
+endif()
+
+FetchContent_Declare(curl
+	URL https://github.com/curl/curl/releases/download/curl-8_24_0/curl-8.24.0.tar.xz
+	URL_HASH SHA256=fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174
+	EXCLUDE_FROM_ALL
+	FIND_PACKAGE_ARGS NAMES CURL
+)
+block()
+	# Let these settings stand over curl's cache entries, and FindMbedTLS take the variables below rather than search.
+	set(CMAKE_POLICY_DEFAULT_CMP0125 NEW)
+	set(CMAKE_POLICY_DEFAULT_CMP0126 NEW)
+	set(BUILD_SHARED_LIBS OFF)
+	set(BUILD_STATIC_LIBS ON)
+	set(BUILD_CURL_EXE OFF)
+	set(BUILD_TESTING OFF)
+	set(BUILD_EXAMPLES OFF)
+	set(BUILD_LIBCURL_DOCS OFF)
+	set(BUILD_MISC_DOCS OFF)
+	set(ENABLE_CURL_MANUAL OFF)
+	set(CURL_DISABLE_INSTALL ON)
+	# Its warnings would also cover the mbedTLS headers.
+	set(PICKY_COMPILER OFF)
+	# HTTPS only, with no optional libraries.
+	foreach(protocol DICT FILE FTP GOPHER IMAP IPFS LDAP MQTT POP3 RTSP SMTP TELNET TFTP WEBSOCKETS)
+		set(CURL_DISABLE_${protocol} ON)
+	endforeach()
+	set(CURL_USE_LIBPSL OFF)
+	set(CURL_USE_LIBSSH2 OFF)
+	set(USE_LIBIDN2 OFF)
+	set(USE_NGHTTP2 OFF)
+	set(CURL_ZLIB OFF)
+	set(CURL_BROTLI OFF)
+	set(CURL_ZSTD OFF)
+	# The app gives the CA certificates of the OS; Schannel finds them itself. In the cache, as curl reads 'none' from
+	# there and then removes it.
+	set(CURL_CA_BUNDLE none CACHE STRING "")
+	set(CURL_CA_PATH none CACHE STRING "")
+	set(CURL_DISABLE_CA_SEARCH ON)
+	if(WIN32)
+		set(CURL_USE_SCHANNEL ON)
+	else()
+		set(CURL_USE_MBEDTLS ON)
+		set(MBEDTLS_INCLUDE_DIR ${mbedtls_SOURCE_DIR}/include)
+		set(MBEDTLS_LIBRARY MbedTLS::mbedtls)
+		set(MBEDX509_LIBRARY MbedTLS::mbedx509)
+		set(MBEDCRYPTO_LIBRARY TF-PSA-Crypto::tfpsacrypto)
+	endif()
+	set(CMAKE_EXPORT_COMPILE_COMMANDS OFF)
+	FetchContent_MakeAvailable(curl)
+endblock()
+
 set(font_dir ${CMAKE_CURRENT_BINARY_DIR}/fonts)
 set(font_url https://raw.githubusercontent.com/google/fonts/b38c5c93af322c45f633e17ac440ec1e6c94d489/ofl/notosanskr)
 file(DOWNLOAD ${font_url}/NotoSansKR%5Bwght%5D.ttf ${font_dir}/NotoSansKR.ttf
@@ -54,6 +121,7 @@ file(DOWNLOAD ${font_url}/OFL.txt ${font_dir}/OFL.txt
 add_library(harmonyrl_app STATIC
 	core/dialogs.cpp
 	core/document.cpp
+	core/download.cpp
 	core/engraving.cpp
 	core/labels.cpp
 	core/paths.cpp
@@ -64,6 +132,7 @@ add_library(harmonyrl_app STATIC
 	ui/panel.cpp
 	ui/path_prompt.cpp
 	ui/save_prompt.cpp
+	ui/setup_view.cpp
 	ui/sheet_view.cpp
 )
 target_compile_features(harmonyrl_app PUBLIC cxx_std_23)
@@ -85,7 +154,7 @@ target_include_directories(harmonyrl_app SYSTEM PRIVATE
 )
 target_link_libraries(harmonyrl_app
 	PUBLIC harmonyrl::harmonyrl visage
-	PRIVATE nfd nlohmann_json::nlohmann_json verovio
+	PRIVATE CURL::libcurl nfd nlohmann_json::nlohmann_json verovio
 )
 
 add_executable(harmonyrl_standalone
