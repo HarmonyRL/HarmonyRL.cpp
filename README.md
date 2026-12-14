@@ -82,7 +82,7 @@ On Windows, `onnxruntime.dll` must be in the same folder as your executable. Thi
 ```cmake
 if(WIN32)
 	add_custom_command(TARGET my_app POST_BUILD
-		COMMAND ${CMAKE_COMMAND} -E copy_if_different -t $<TARGET_FILE_DIR:my_app> $<TARGET_RUNTIME_DLLS:my_app>
+		COMMAND ${CMAKE_COMMAND} -E copy -t $<TARGET_FILE_DIR:my_app> $<TARGET_RUNTIME_DLLS:my_app>
 		COMMAND_EXPAND_LISTS
 	)
 endif()

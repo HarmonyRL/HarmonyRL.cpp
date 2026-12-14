@@ -96,7 +96,7 @@ if(HARMONYRL_BUILD_C_API)
 	# Only the C functions are exported, not those of the static libraries inside.
 	if(WIN32)
 		add_custom_command(TARGET harmonyrl_c POST_BUILD
-			COMMAND ${CMAKE_COMMAND} -E copy_if_different -t $<TARGET_FILE_DIR:harmonyrl_c> $<TARGET_RUNTIME_DLLS:harmonyrl_c>
+			COMMAND ${CMAKE_COMMAND} -E copy -t $<TARGET_FILE_DIR:harmonyrl_c> $<TARGET_RUNTIME_DLLS:harmonyrl_c>
 			COMMAND_EXPAND_LISTS
 		)
 	elseif(APPLE)
