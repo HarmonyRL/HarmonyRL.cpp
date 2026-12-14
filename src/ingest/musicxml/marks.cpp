@@ -1,16 +1,17 @@
 #include "ingest/musicxml/marks.hpp"
 
 #include <algorithm>
-#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <functional>
+#include <ios>
+#include <locale>
 #include <map>
+#include <sstream>
 #include <string>
 #include <string_view>
-#include <system_error>
 
 #include <mx/api/DurationData.h>
 #include <mx/api/KeyData.h>
@@ -183,12 +184,15 @@ std::optional<double> metronome_bpm(const api::TempoData& tempo) {
 		return std::nullopt;
 
 	const auto mark = tempo.choice.beatsPerMinute();
-	const auto& text = mark.beatsPerMinute;
+
+	// Not std::from_chars, which Apple's libc++ lacks for floating point before macOS 26.
+	std::istringstream text{mark.beatsPerMinute};
+	text.imbue(std::locale::classic());
 	double number = 0;
-	const auto [last, error] = std::from_chars(text.data(), text.data() + text.size(), number);
+	const auto is_number = text >> std::noskipws >> number && text.eof();
 	const auto quarters = quarter_notes(mark.durationName, mark.dots);
 
-	if (error != std::errc{} || last != text.data() + text.size() || !quarters || number <= 0)
+	if (!is_number || !quarters || number <= 0)
 		return std::nullopt;
 
 	return number * *quarters;

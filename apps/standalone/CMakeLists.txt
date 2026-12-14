@@ -10,6 +10,8 @@ block(PROPAGATE verovio_SOURCE_DIR)
 	set(BUILD_AS_LIBRARY ON)
 	# Verovio's CMake exports no symbols from its Windows DLL.
 	set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
+	# A format the app never loads, with half the code of the library.
+	set(NO_HUMDRUM_SUPPORT ON)
 	# Kept out of compile_commands.json, or clangd gives the app's headers the flags of a Verovio source.
 	set(CMAKE_EXPORT_COMPILE_COMMANDS OFF)
 	FetchContent_MakeAvailable(verovio)
@@ -194,4 +196,33 @@ if(MSVC)
 else()
 	target_compile_options(harmonyrl_app PRIVATE -Wall -Wextra -Wpedantic)
 	target_compile_options(harmonyrl_standalone PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+foreach(dependency visage freetype nfd curl)
+  FetchContent_GetProperties(${dependency})
+endforeach()
+
+set_target_properties(harmonyrl_standalone PROPERTIES INSTALL_RPATH ${package_rpath})
+install(TARGETS harmonyrl_standalone RUNTIME DESTINATION . COMPONENT standalone)
+install(TARGETS verovio
+  RUNTIME DESTINATION . COMPONENT standalone
+  LIBRARY DESTINATION . COMPONENT standalone
+)
+install(DIRECTORY ${app_dir}/resources DESTINATION . COMPONENT standalone)
+install(FILES THIRD_PARTY_NOTICES.txt DESTINATION . COMPONENT standalone)
+install_library_parts(standalone .)
+
+install_license(standalone verovio-gpl ${verovio_SOURCE_DIR} COPYING)
+install_license(standalone verovio-lgpl ${verovio_SOURCE_DIR} COPYING.LESSER)
+install_license(standalone jsonxx ${verovio_SOURCE_DIR} include/json/LICENSE)
+install_license(standalone tuning-library ${verovio_SOURCE_DIR} include/tuning-library/LICENSE.md)
+install_license(standalone visage ${visage_SOURCE_DIR} LICENSE)
+install_license(standalone lucide ${visage_SOURCE_DIR} visage_windowing/cursors/LICENSE)
+install_license(standalone stb ${visage_SOURCE_DIR} visage_graphics/third_party/stb/LICENSE)
+install_license(standalone apache-2.0 ${visage_SOURCE_DIR} visage_graphics/fonts/LICENSE)
+install_license(standalone freetype ${freetype_SOURCE_DIR} docs/FTL.TXT)
+install_license(standalone nativefiledialog-extended ${nfd_SOURCE_DIR} LICENSE)
+install_license(standalone curl "${curl_SOURCE_DIR}" COPYING)
+if(NOT WIN32)
+	install_license(standalone mbedtls ${mbedtls_SOURCE_DIR} LICENSE)
 endif()

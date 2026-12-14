@@ -1,0 +1,90 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-x64, runner: ubuntu-24.04, configure: -G Ninja }
+          - { platform: linux-arm64, runner: ubuntu-24.04-arm, configure: -G Ninja }
+          - { platform: windows-x64, runner: windows-2025-vs2026, configure: -A x64 }
+          - { platform: windows-arm64, runner: windows-11-vs2026-arm, configure: -A ARM64 }
+          - { platform: macos-arm64, runner: macos-26, configure: -G Ninja -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-14 g++-14 pkg-config libx11-dev libxrandr-dev libxcb-present-dev \
+            libfontconfig-dev libdbus-1-dev libwayland-dev libxkbcommon-dev wayland-protocols
+          echo "CC=gcc-14" >> "$GITHUB_ENV"
+          echo "CXX=g++-14" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          cmake -S . -B build ${{ matrix.configure }} -DCMAKE_BUILD_TYPE=Release \
+            -DHARMONYRL_BUILD_STANDALONE=ON -DHARMONYRL_BUILD_C_API=ON
+          cmake --build build --config Release --parallel
+
+      - name: Package
+        run: |
+          package() {
+            local folder="$2-$GITHUB_REF_NAME-${{ matrix.platform }}"
+            cmake --install build --config Release --strip --component "$1" --prefix "dist/$folder"
+            (cd dist && cmake -E tar cf "$folder.zip" --format=zip "$folder")
+          }
+          package standalone HarmonyRL
+          package c_api harmonyrl_c
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Load the packaged library
+        shell: python
+        run: |
+          import ctypes, pathlib
+          [library] = [p for p in pathlib.Path("dist").rglob("*harmonyrl_c.*") if p.suffix in (".so", ".dll", ".dylib")]
+          ctypes.CDLL(str(library.resolve())).harmonyrl_last_error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.platform }}
+          path: dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Draft the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --draft --verify-tag --title "$GITHUB_REF_NAME"

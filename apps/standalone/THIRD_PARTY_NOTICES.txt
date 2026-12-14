@@ -1,0 +1,146 @@
+HarmonyRL is MIT licensed (see LICENSE). This folder also holds the work of others, listed here. The files named are in
+the licenses folder unless the list says otherwise.
+
+Verovio 6.4.1
+	Draws the staves. GNU Lesser General Public License, version 3 or later: verovio-lgpl.txt, verovio-gpl.txt.
+	It is the shared library next to the app (libverovio or verovio.dll), built without changes to its source, and may
+	be replaced with another build of it.
+	Source: https://github.com/rism-digital/verovio/archive/refs/tags/version-6.4.1.tar.gz
+	Build: https://github.com/HarmonyRL/HarmonyRL.cpp/blob/main/apps/standalone/CMakeLists.txt
+	It contains:
+	- pugixml, MIT License: mx/pugixml_Arseny_Kapoulkine_License.txt
+	- jsonxx, MIT License: jsonxx.txt
+	- Tuning Library, MIT License: tuning-library.txt
+	- miniz-cpp, MIT License: at the end of this file
+	- Midifile, BSD 2-Clause License: at the end of this file
+	- CRC code by Michael Barr, public domain
+
+ONNX Runtime
+	Runs the models. MIT License: onnxruntime.txt, and onnxruntime-third-party.txt for what it contains.
+
+mx
+	Reads and writes MusicXML. MIT License: mx.txt, and the mx folder for what it contains.
+
+JSON for Modern C++
+	MIT License: nlohmann-json.txt.
+
+Visage
+	Draws the window. MIT License: visage.txt. It contains:
+	- stb, MIT License: stb.txt
+	- cursors from Lucide, ISC License: lucide.txt
+	- protocol code from wayland-protocols (Linux only), MIT License: at the end of this file
+
+FreeType
+	FreeType License: freetype.txt.
+	Portions of this software are copyright (c) The FreeType Project (https://www.freetype.org). All rights reserved.
+
+Native File Dialog Extended
+	zlib License: nativefiledialog-extended.txt.
+
+curl
+	Downloads the models. curl License: curl.txt.
+
+Mbed TLS (Linux and macOS only)
+	Used under the Apache License 2.0: mbedtls.txt.
+
+Fonts
+	SIL Open Font License 1.1, the text of which is in resources/OFL.txt:
+	- Noto Sans KR, copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'
+	- Bravura, copyright (c) 2021 Steinberg Media Technologies GmbH (http://www.steinberg.net/), with Reserved Font Name
+	  "Bravura", as converted by Verovio
+	- Leipzig, created by Etienne Darbellay, Jean-Francois Marti, Laurent Pugin, and Klaus Rettinghaus, as converted by
+	  Verovio
+	- Lato, copyright (c) 2010-2011 by tyPoland Lukasz Dziedzic, with Reserved Font Name "Lato"
+	Apache License 2.0: apache-2.0.txt
+	- Droid Sans Mono, copyright (c) 2007 Google Corporation
+	- Twemoji Mozilla (Linux only), copyright 2016-2018 Mozilla Foundation, with emoji art from Twemoji
+	  (https://github.com/twitter/twemoji) under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+--------------------------------------------------------------------------------
+miniz-cpp
+
+Copyright (c) 2014-2017 Thomas Fussell
+Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+--------------------------------------------------------------------------------
+Midifile
+
+Copyright (c) 1999-2018, Craig Stuart Sapp
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   and the following disclaimer in the documentation and/or other materials
+   provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+wayland-protocols
+
+Copyright 2008-2013 Kristian Høgsberg
+Copyright 2010-2013 Intel Corporation
+Copyright 2013 Rafael Antognolli
+Copyright 2013 Jasper St. Pierre
+Copyright 2013-2016 Collabora, Ltd.
+Copyright 2014 Jonas Ådahl
+Copyright 2014 Stephen "Lyude" Chandler Paul
+Copyright 2015-2017 Samsung Electronics Co., Ltd
+Copyright 2015-2024 Red Hat, Inc.
+Copyright 2018 The Chromium Authors
+Copyright 2018, 2023 Simon Ser
+Copyright 2022 Kenny Levinsen
+Copyright 2024 Matthias Klumpp
+Copyright 2024 Neal Gompa
+Copyright 2024 Vlad Zahorodnii
+Copyright 2024 Xaver Hugl
+
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the "Software"),
+to deal in the Software without restriction, including without limitation
+the rights to use, copy, modify, merge, publish, distribute, sublicense,
+and/or sell copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice (including the next
+paragraph) shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.

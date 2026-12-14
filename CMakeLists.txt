@@ -31,6 +31,7 @@ get_property(mx_targets DIRECTORY ${mx_SOURCE_DIR} PROPERTY BUILDSYSTEM_TARGETS)
 set_target_properties(${mx_targets} PROPERTIES EXPORT_COMPILE_COMMANDS OFF)
 
 include(cmake/onnxruntime.cmake)
+include(cmake/package.cmake)
 
 add_library(harmonyrl
 	src/harmonizer.cpp
@@ -103,6 +104,16 @@ if(HARMONYRL_BUILD_C_API)
 	else()
 		target_link_options(harmonyrl_c PRIVATE "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cmake/harmonyrl_c.map")
 	endif()
+
+	set_target_properties(harmonyrl_c PROPERTIES INSTALL_RPATH ${package_rpath})
+	install(TARGETS harmonyrl_c
+	  COMPONENT c_api
+		RUNTIME DESTINATION bin
+		LIBRARY DESTINATION lib
+		ARCHIVE DESTINATION lib
+	)
+	install(FILES include/harmonyrl/harmonyrl.h DESTINATION include/harmonyrl COMPONENT c_api)
+	install_library_parts(c_api $<IF:$<PLATFORM_ID:Windows>,bin,lib>)
 endif()
 
 option(HARMONYRL_BUILD_STANDALONE "Build the standalone app" OFF)
