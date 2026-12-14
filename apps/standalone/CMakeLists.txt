@@ -182,11 +182,11 @@ add_custom_command(TARGET harmonyrl_standalone POST_BUILD
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${verovio_data}/Bravura ${app_dir}/resources/verovio/Bravura
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${verovio_data}/Leipzig ${app_dir}/resources/verovio/Leipzig
 	COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different ${verovio_data}/text ${app_dir}/resources/verovio/text
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different -t ${app_dir}/resources/verovio
+	COMMAND ${CMAKE_COMMAND} -E copy -t ${app_dir}/resources/verovio
 		${verovio_data}/Bravura.xml ${verovio_data}/Bravura.css ${verovio_data}/Leipzig.xml ${verovio_data}/Leipzig.css
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different -t ${app_dir}/resources ${font_dir}/NotoSansKR.otf ${font_dir}/OFL.txt
+	COMMAND ${CMAKE_COMMAND} -E copy -t ${app_dir}/resources ${font_dir}/NotoSansKR.otf ${font_dir}/OFL.txt
 	# Empty where the loader finds shared libraries by RPATH.
-	COMMAND ${CMAKE_COMMAND} -E copy_if_different -t ${app_dir} $<TARGET_RUNTIME_DLLS:harmonyrl_standalone>
+	COMMAND ${CMAKE_COMMAND} -E copy -t ${app_dir} $<TARGET_RUNTIME_DLLS:harmonyrl_standalone>
 	COMMAND_EXPAND_LISTS
 )
 
