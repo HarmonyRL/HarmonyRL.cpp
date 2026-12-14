@@ -61,15 +61,16 @@ struct Transfer {
 std::size_t write(char* data, std::size_t size, std::size_t count, void* user) {
 	auto& transfer = *static_cast<Transfer*>(user);
 	transfer.out.write(data, static_cast<std::streamsize>(size * count));
+	transfer.progress.received += size * count;
 
 	// Any other size makes curl fail.
 	return transfer.out ? size * count : 0;
 }
 
-int report(void* user, curl_off_t total, curl_off_t received, curl_off_t, curl_off_t) {
+// `write` counts the bytes, as those curl gives here are also of the answers that redirect.
+int report(void* user, curl_off_t total, curl_off_t, curl_off_t, curl_off_t) {
 	auto& transfer = *static_cast<Transfer*>(user);
 	transfer.progress.total = static_cast<std::uint64_t>(total);
-	transfer.progress.received = static_cast<std::uint64_t>(received);
 
 	return transfer.report(transfer.progress) ? 0 : 1;
 }
